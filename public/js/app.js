@@ -7,7 +7,8 @@ const $ind = document.getElementById('ind');
 const $ticker = document.getElementById('ticker');
 const $hero = document.getElementById('hero');
 const slug = new URLSearchParams(location.search).get('t');
-const POLL_MS = 8000;
+const LIVE_MS = 20000; // cada quant es refresca quan hi ha un partit en joc
+const IDLE_MS = 45000; // i quan no n'hi ha cap
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = { arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>') };
@@ -96,7 +97,7 @@ async function showList() {
     }
   };
   await load();
-  setInterval(() => !document.hidden && load(), 20000);
+  setInterval(() => !document.hidden && load(), 60000);
 }
 
 /* ================= torneig ================= */
@@ -105,7 +106,7 @@ const stageShort = { 'silver-semi': 'Semifinal', 'gold-semi': 'Semifinal', 'silv
 function stagePill(m) {
   if (m.stage === 'group') return `<span class="pill">Grup ${m.group}</span>`;
   const medalKey = STAGES[m.stage].medal;
-  return `<span class="pill"><span class="medal ${medalKey === 'silver' ? 'silver' : ''}"></span>${medalKey === 'gold' ? 'Or' : 'Plata'} · ${stageShort[m.stage]}</span>`;
+  return `<span class="pill"><span class="medal ${medalKey}"></span>${medalKey === 'gold' ? 'Or' : 'Plata'} · ${stageShort[m.stage]}</span>`;
 }
 
 function card(m, i = 0) {
@@ -130,7 +131,8 @@ function card(m, i = 0) {
   const status = live
     ? `<span class="pill inv live"><i class="dot"></i>En joc</span><span class="clock" data-clock="${m.id}"></span>`
     : fin ? '<span>Acabat</span>' : '';
-  return `<div class="mc ${live ? 'live' : ''} ${fin ? 'done' : ''} ${isFav && !live ? 'fav' : ''} ${a}">
+  const ko = STAGES[m.stage].medal ? `k-${STAGES[m.stage].medal}` : '';
+  return `<div class="mc ${ko} ${live ? 'live' : ''} ${fin ? 'done' : ''} ${isFav && !live ? 'fav' : ''} ${a}">
     ${live
       ? `<div class="top lt"><div class="l">${status}</div><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div></div>`
       : `<div class="top"><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div><div class="l">${status}</div></div>`}
@@ -145,7 +147,7 @@ function champions(only) {
       const f = T.matches.find((m) => m.stage === `${k}-final`);
       const wl = f && winnerLoser(T, f);
       if (!wl) return '';
-      return `<div class="champ ${animate ? 'reveal' : ''}"><div class="t">🏆</div><small>Campions ${k === 'gold' ? 'd’Or' : 'de Plata'}</small><b>${esc(wl.winner.name)}</b></div>`;
+      return `<div class="champ ${k} ${animate ? 'reveal' : ''}"><div class="t">🏆</div><small>Campions ${k === 'gold' ? 'd’Or' : 'de Plata'}</small><b>${esc(wl.winner.name)}</b></div>`;
     })
     .join('');
 }
@@ -192,7 +194,7 @@ function tableHtml(g, idx) {
     <table><thead><tr><th>Equip</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>
     ${rows
       .map(
-        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < 2 ? 'gold' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
+        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${i === 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < 2 ? 'gold' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
         <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td class="pts">${r.pts}</td></tr>`,
       )
       .join('')}
@@ -201,7 +203,7 @@ function tableHtml(g, idx) {
 
 function viewTable() {
   return `<h2 class="sec">Classificació</h2>${tableHtml('A', 0)}${tableHtml('B', 1)}
-    <div class="legend"><span><i></i>Semifinals d’Or</span><span><i class="s"></i>Semifinals de Plata</span></div>
+    <div class="legend"><span><i></i>Passen a semifinals d’Or</span><span><i class="s"></i>Passen a semifinals de Plata</span></div>
     <p class="hint">Toca un equip per veure només els seus partits.<br>Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</p>`;
 }
 
@@ -211,7 +213,7 @@ function viewBracket() {
   const cards = (arr) => arr.map((m) => card(m, n++)).join('');
   return `<h2 class="sec">Quadre</h2>
     <div class="seg ${medal === 'silver' ? 'r' : ''}"><span class="thumb"></span>
-      <button data-medal="gold" class="${medal === 'gold' ? 'on' : ''}">Or</button><button data-medal="silver" class="${medal === 'silver' ? 'on' : ''}">Plata</button></div>
+      <button data-medal="gold" class="${medal === 'gold' ? 'on' : ''}"><i class="medal gold"></i>Or</button><button data-medal="silver" class="${medal === 'silver' ? 'on' : ''}"><i class="medal silver"></i>Plata</button></div>
     ${champions(medal)}
     <h2 class="sec">Semifinals</h2>${cards(pick('semi'))}
     <h2 class="sec">Final</h2><div class="finalwrap">${cards(pick('final'))}</div>
@@ -334,8 +336,18 @@ async function showTournament() {
   setTab('matches');
   await refresh();
   setInterval(tickClocks, 1000);
-  setInterval(() => !document.hidden && refresh(), POLL_MS);
-  document.addEventListener('visibilitychange', () => !document.hidden && refresh());
+  // refresc adaptatiu: més ràpid només quan hi ha un partit en joc (així s'estalvien peticions)
+  const loop = () => {
+    const live = T && T.matches.some((m) => m.status === 'live');
+    setTimeout(async () => {
+      if (!document.hidden) await refresh();
+      loop();
+    }, live ? LIVE_MS : IDLE_MS);
+  };
+  loop();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - lastFetch > 10000) refresh();
+  });
 }
 
 setShare();
