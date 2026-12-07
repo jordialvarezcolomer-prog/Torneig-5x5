@@ -1,0 +1,15 @@
+{
+  "name": "torneig-5x5",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "qr": "node scripts/qr.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  },
+  "devDependencies": {
+    "qrcode": "^1.5.4"
+  }
+}
