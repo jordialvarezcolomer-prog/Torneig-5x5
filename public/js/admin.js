@@ -187,6 +187,7 @@ function render() {
   else $app.innerHTML = tab === 'control' ? viewControl() : viewEdit();
   window.scrollTo(0, y);
   $tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  document.getElementById('ind').style.transform = `translateX(${['control', 'edit', 'new'].indexOf(tab) * 100}%)`;
   tickClocks();
 }
 

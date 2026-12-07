@@ -3,27 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d0d0d">
+  <meta name="theme-color" content="#0a0a0a">
   <title>Growth Project 5x5</title>
   <meta name="description" content="Classificació i resultats en directe del torneig Growth Project 5x5.">
-  <link rel="icon" href="/img/logo.png">
-  <link rel="apple-touch-icon" href="/img/logo.png">
+  <meta property="og:title" content="Growth Project 5x5">
+  <meta property="og:description" content="Resultats, classificació i quadre en directe.">
+  <meta property="og:image" content="/img/icon.png">
+  <link rel="icon" href="/img/icon.png">
+  <link rel="apple-touch-icon" href="/img/icon.png">
+  <link rel="preload" href="/fonts/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
+  <style>.hero.compact h1 { font-size: clamp(28px, 8.4vw, 40px); margin: 26px 0 14px; } .hero.compact h1 .o { display: inline; }</style>
 </head>
 <body>
-  <header class="hero">
+  <header class="hero" id="hero">
     <div class="wrap">
-      <a class="brand" href="/"><img src="/img/logo.png" alt="Growth Project"><b>Growth Project</b></a>
+      <div class="topline">
+        <a class="brand" href="/"><img src="/img/logo-mark.png" alt="Growth Project"><b>Growth Project</b></a>
+        <button class="iconbtn" id="share" aria-label="Compartir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+      </div>
       <div id="head"></div>
     </div>
   </header>
-  <div class="marquee" aria-hidden="true"><div id="marq"></div></div>
-  <div class="wrap"><main id="app"><p class="empty">Carregant…</p></main></div>
+  <div class="ticker" id="ticker" aria-hidden="true"></div>
+  <div class="wrap"><main id="app"></main></div>
   <nav class="tabs" id="tabs" hidden>
     <div class="in">
-      <button data-tab="matches" class="on">Partits</button>
-      <button data-tab="table">Classificació</button>
-      <button data-tab="bracket">Quadre</button>
+      <span class="ind" id="ind"></span>
+      <button data-tab="matches" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Partits</button>
+      <button data-tab="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Classificació</button>
+      <button data-tab="bracket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6a4 4 0 0 1-8 0V4zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 20h8"/></svg>Quadre</button>
     </div>
   </nav>
   <script type="module" src="/js/app.js"></script>

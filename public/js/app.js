@@ -3,35 +3,68 @@ import { STAGES, standings, matchView, elapsedMs, formatClock, winnerLoser } fro
 const $app = document.getElementById('app');
 const $head = document.getElementById('head');
 const $tabs = document.getElementById('tabs');
+const $ind = document.getElementById('ind');
+const $ticker = document.getElementById('ticker');
+const $hero = document.getElementById('hero');
 const slug = new URLSearchParams(location.search).get('t');
 const POLL_MS = 8000;
 
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = { arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>') };
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtDate = (d) => {
-  const s = new Date(`${d}T12:00:00`).toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtDate = (d) => cap(new Date(`${d}T12:00:00`).toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
 const todayStr = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
 let offset = 0; // servidor - client
+let lastFetch = 0;
 let T = null;
 let tab = 'matches';
-let teamFilter = '';
-let timer = null;
+let medal = 'gold';
+let animate = true;
+let fav = slug ? localStorage.getItem(`gp_fav_${slug}`) || '' : '';
+let prev = null; // marcadors anteriors per detectar gols
+const bumps = new Set();
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
 
 async function getJson(url) {
   const r = await fetch(url, { headers: { accept: 'application/json' } });
   if (!r.ok) throw new Error(r.status);
   const d = await r.json();
   offset = d.now - Date.now();
+  lastFetch = Date.now();
   return d;
 }
 
-/* ---------- llista de dies ---------- */
+function setTicker(text) {
+  $ticker.innerHTML = `<div>${(esc(text) + ' &nbsp;✦&nbsp; ').repeat(12)}</div>`;
+}
+
+function setShare() {
+  document.getElementById('share').onclick = async () => {
+    const data = { title: 'Growth Project 5x5', text: 'Resultats i classificació en directe', url: location.href };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(location.href); toast('Enllaç copiat'); }
+    } catch { /* cancel·lat */ }
+  };
+}
+
+/* ================= llista de dies ================= */
 async function showList() {
   $tabs.hidden = true;
-  $head.innerHTML = '<h1>Growth Project <em>5x5</em></h1><div class="sub">Resultats i classificació en directe. Tria el dia.</div>';
-  setMarquee();
+  $head.innerHTML = `<h1><span>Growth</span><span>Project</span><span class="o">5x5</span></h1><p class="sub">Resultats i classificació en directe. Tria el dia.</p>`;
+  setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata');
+  $app.innerHTML = '<div class="skel"></div><div class="skel"></div>';
+  let first = true;
   const load = async () => {
     try {
       const { tournaments } = await getJson('/api/tournaments');
@@ -41,112 +74,125 @@ async function showList() {
       }
       const today = todayStr();
       const sorted = [...tournaments].sort((a, b) => (b.date === today) - (a.date === today) || a.date.localeCompare(b.date));
-      $app.innerHTML = sorted
-        .map((t) => `
-          <a class="card ticket ${t.date === today ? 'is-today' : ''}" href="/?t=${encodeURIComponent(t.slug)}">
-            <div class="d"><b>${new Date(t.date + 'T12:00:00').getDate()}</b><span>${new Date(t.date + 'T12:00:00').toLocaleDateString('ca-ES', { month: 'short' }).replace('.', '')}</span></div>
-            <div class="i">
-              <div class="row"><b>${t.category ? esc(t.category) : esc(t.name)}</b>
-                ${t.live ? '<span class="badge live">En directe</span>' : t.date === today ? '<span class="badge today">Avui</span>' : t.finished ? '<span class="badge soft" style="color:#aaa;border-color:#444">Finalitzat</span>' : ''}
-              </div>
-              <div class="sub">${esc(fmtDate(t.date))}</div>
-              ${t.venue ? `<div class="sub">${esc(t.venue)}</div>` : ''}
-            </div>
-          </a>`)
-        .join('');
+      $app.innerHTML =
+        '<h2 class="sec">Tria el dia</h2>' +
+        sorted
+          .map((t, i) => {
+            const d = new Date(`${t.date}T12:00:00`);
+            const pill = t.live
+              ? '<span class="pill inv live"><i class="dot"></i>En directe</span>'
+              : t.date === today ? '<span class="pill inv">Avui</span>' : t.finished ? '<span class="pill line">Finalitzat</span>' : '';
+            const tag = pill ? `<div>${pill}</div>` : '';
+            return `<a class="ticket ${first ? 'reveal' : ''}" style="--i:${i}" href="/?t=${encodeURIComponent(t.slug)}">
+              <div class="d"><b>${d.getDate()}</b><span>${d.toLocaleDateString('ca-ES', { month: 'short' }).replace('.', '')}</span></div>
+              <div class="i">${tag}<b>${esc(t.category || t.name)}</b><small>${esc(fmtDate(t.date))}</small>${t.venue ? `<small>${esc(t.venue)}</small>` : ''}</div>
+              <div class="go">${ICON.arrow}</div>
+            </a>`;
+          })
+          .join('');
+      first = false;
     } catch {
-      $app.innerHTML = '<p class="empty">No s’ha pogut carregar. Torna-ho a provar.</p>';
+      if (first) $app.innerHTML = '<p class="empty">No s’ha pogut carregar.<br>Comprova la connexió i torna-ho a provar.</p>';
     }
   };
   await load();
   setInterval(() => !document.hidden && load(), 20000);
 }
 
-/* ---------- torneig ---------- */
-const stageLabel = (m) => (m.stage === 'group' ? `Grup ${m.group}` : STAGES[m.stage].label);
-const stageClass = (m) => STAGES[m.stage].medal || '';
+/* ================= torneig ================= */
+const stageShort = { 'silver-semi': 'Semifinal', 'gold-semi': 'Semifinal', 'silver-3rd': '3r-4t lloc', 'gold-3rd': '3r-4t lloc', 'silver-final': 'Final', 'gold-final': 'Final' };
 
-function setMarquee() {
-  const t = 'Growth Project 5x5  ✦  Resultats en directe  ✦  Classificació  ✦  ';
-  document.getElementById('marq').textContent = t.repeat(8);
+function stagePill(m) {
+  if (m.stage === 'group') return `<span class="pill">Grup ${m.group}</span>`;
+  const medalKey = STAGES[m.stage].medal;
+  return `<span class="pill"><span class="medal ${medalKey === 'silver' ? 'silver' : ''}"></span>${medalKey === 'gold' ? 'Or' : 'Plata'} · ${stageShort[m.stage]}</span>`;
 }
 
-function champions() {
+function card(m, i = 0) {
+  const a = animate ? `reveal" style="--i:${Math.min(i, 9)}` : '';
+  if (m.stage === 'awards') return `<div class="mc award ${a}">🏆 ${m.start} · Entrega de premis</div>`;
+  const live = m.status === 'live';
+  const fin = m.status === 'finished';
+  const pend = m.status === 'pending';
+  const homeWin = fin && (m.hs > m.as || (m.hs === m.as && m.ps && m.ps.h > m.ps.a));
+  const awayWin = fin && (m.as > m.hs || (m.hs === m.as && m.ps && m.ps.a > m.ps.h));
+  const isFav = fav && (m.homeTeam.id === fav || m.awayTeam.id === fav);
+  const row = (side) => {
+    const x = side === 'h' ? m.homeTeam : m.awayTeam;
+    const lose = fin && (side === 'h' ? awayWin : homeWin);
+    const score = side === 'h' ? m.hs : m.as;
+    const pen = m.ps ? `<small>(${side === 'h' ? m.ps.h : m.ps.a})</small>` : '';
+    const sc = pend
+      ? '<span class="sc dash">–</span>'
+      : `<span class="sc"><span data-sc="${m.id}:${side}" class="${bumps.has(`${m.id}:${side}`) ? 'bump' : ''}">${score}</span>${pen}</span>`;
+    return `<div class="row2"><div class="nm ${x.id ? '' : 'tbd'} ${lose ? 'lose' : ''}">${x.id && x.id === fav ? '<span class="star">★</span>' : ''}${esc(x.name)}</div>${sc}</div>`;
+  };
+  const status = live
+    ? `<span class="pill inv live"><i class="dot"></i>En joc</span><span class="clock" data-clock="${m.id}"></span>`
+    : fin ? '<span>Acabat</span>' : '';
+  return `<div class="mc ${live ? 'live' : ''} ${fin ? 'done' : ''} ${isFav && !live ? 'fav' : ''} ${a}">
+    ${live
+      ? `<div class="top lt"><div class="l">${status}</div><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div></div>`
+      : `<div class="top"><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div><div class="l">${status}</div></div>`}
+    ${row('h')}${row('a')}
+  </div>`;
+}
+
+function champions(only) {
   return ['gold', 'silver']
-    .map((medal) => {
-      const f = T.matches.find((m) => m.stage === `${medal}-final`);
+    .filter((k) => !only || only === k)
+    .map((k) => {
+      const f = T.matches.find((m) => m.stage === `${k}-final`);
       const wl = f && winnerLoser(T, f);
       if (!wl) return '';
-      return `<div class="champ ${medal}"><div class="t">🏆</div><div><small>Campions ${medal === 'gold' ? 'd’Or' : 'de Plata'}</small><b>${esc(wl.winner.name)}</b></div></div>`;
+      return `<div class="champ ${animate ? 'reveal' : ''}"><div class="t">🏆</div><small>Campions ${k === 'gold' ? 'd’Or' : 'de Plata'}</small><b>${esc(wl.winner.name)}</b></div>`;
     })
     .join('');
-}
-
-function teamHtml(side, t, m, right) {
-  const x = side === 'h' ? m.homeTeam : m.awayTeam;
-  const wl = m.status === 'finished' && STAGES[m.stage].ko ? winnerLoser(T, m) : null;
-  const win = wl && wl.winner.id === x.id;
-  return `<div class="team ${right ? 'r' : ''} ${x.id ? '' : 'tbd'} ${win ? 'win' : ''}">${esc(x.name)}</div>`;
-}
-
-function scoreHtml(m) {
-  if (m.status === 'pending') return `<div class="score pend">vs</div>`;
-  const pen = m.ps ? `<span class="pen">pen. ${m.ps.h}-${m.ps.a}</span>` : '';
-  return `<div class="score">${m.hs} - ${m.as}${pen}</div>`;
-}
-
-function clockHtml(m) {
-  return `<span class="clock" data-clock="${m.id}"></span>`;
-}
-
-function matchCard(m) {
-  if (m.stage === 'awards') {
-    return `<div class="card match"><div class="meta"><span>${m.start} - ${m.end}</span><span class="stage">🏆 ${STAGES.awards.label}</span></div></div>`;
-  }
-  const status =
-    m.status === 'live'
-      ? `<span class="badge live">En joc</span> ${clockHtml(m)}`
-      : m.status === 'finished'
-        ? '<span>Finalitzat</span>'
-        : '';
-  return `<div class="card match g-${stageClass(m)} ${m.status === 'live' ? 'live' : ''} ${m.status === 'finished' ? 'done' : ''}">
-    <div class="meta"><span>${m.start} - ${m.end} · <span class="stage ${stageClass(m)}">${esc(stageLabel(m))}</span></span><span>${status}</span></div>
-    <div class="teams">${teamHtml('h', T, m)}${scoreHtml(m)}${teamHtml('a', T, m, true)}</div>
-  </div>`;
-}
-
-function liveBox(m) {
-  return `<div class="card match livebox live">
-    <div class="meta"><span><span class="badge live">En directe</span> · ${esc(stageLabel(m))}</span><span>${clockHtml(m)}</span></div>
-    <div class="bigscore">${teamHtml('h', T, m)}<div class="n">${m.hs} - ${m.as}</div>${teamHtml('a', T, m, true)}</div>
-  </div>`;
 }
 
 function viewMatches() {
   const views = T.matches.map((m) => matchView(T, m));
   const live = views.filter((m) => m.status === 'live');
-  const opts = ['<option value="">Tots els equips</option>']
-    .concat(T.teams.map((x) => `<option value="${x.id}" ${x.id === teamFilter ? 'selected' : ''}>${esc(x.name)}</option>`))
-    .join('');
-  let list = views;
-  if (teamFilter) list = views.filter((m) => m.homeTeam?.id === teamFilter || m.awayTeam?.id === teamFilter);
   const next = views.find((m) => m.status === 'pending' && m.stage !== 'awards');
-  return `
-    ${champions()}
-    ${live.length ? `<h2>Ara mateix</h2>${live.map(liveBox).join('')}` : next ? `<h2>Següent partit</h2>${matchCard(next)}` : ''}
-    <h2>Calendari</h2>
-    <select id="filter" aria-label="Filtrar per equip">${opts}</select>
-    <div style="height:10px"></div>
-    ${list.map(matchCard).join('') || '<p class="empty">Cap partit encara.</p>'}`;
+  const involves = (m) => m.homeTeam?.id === fav || m.awayTeam?.id === fav;
+  const list = fav ? views.filter(involves) : views;
+
+  const chips = [`<button class="cb ${fav ? '' : 'on'}" data-team="">Tots</button>`]
+    .concat(T.teams.map((x) => `<button class="cb ${x.id === fav ? 'on' : ''}" data-pick="${x.id}">${esc(x.name)}</button>`))
+    .join('');
+
+  let followBox = '';
+  if (fav) {
+    const mine = views.find((m) => involves(m) && m.status !== 'finished');
+    const name = T.teams.find((x) => x.id === fav).name;
+    let txt = 'Ja ha acabat el seu torneig.';
+    if (mine) {
+      const opp = mine.homeTeam.id === fav ? mine.awayTeam : mine.homeTeam;
+      txt = mine.status === 'live' ? `Juga ara contra ${esc(opp.name)}` : `Proper partit a les ${mine.start} contra ${esc(opp.name)}`;
+    }
+    followBox = `<div class="follow"><div><b>${esc(name)}</b><span>${txt}</span></div><button class="x" data-team="" aria-label="Deixar de seguir">✕</button></div>`;
+  }
+
+  const groups = list.filter((m) => m.stage === 'group');
+  const ko = list.filter((m) => m.stage !== 'group');
+  let n = 0;
+  const section = (title, arr) => (arr.length ? `<h2 class="sec">${title}</h2>${arr.map((m) => card(m, n++)).join('')}` : '');
+
+  return `${champions()}
+    ${live.length ? `<h2 class="sec">Ara mateix</h2>${live.map((m) => card(m, n++)).join('')}` : next ? `<h2 class="sec">Següent partit</h2>${card(next, n++)}` : ''}
+    <h2 class="sec">Segueix el teu equip</h2>
+    <div class="chipbar">${chips}</div>${followBox}
+    ${section('Fase de grups', groups)}${section('Eliminatòries', ko)}
+    ${list.length ? '' : '<p class="empty">Cap partit encara.</p>'}`;
 }
 
-function tableHtml(g) {
+function tableHtml(g, idx) {
   const rows = standings(T, g);
-  return `<div class="card"><div class="row" style="margin-bottom:4px"><b>Grup ${g}</b></div>
+  return `<div class="tbl ${animate ? 'reveal' : ''}" style="--i:${idx}"><h3>Grup ${g}</h3>
     <table><thead><tr><th>Equip</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>
     ${rows
       .map(
-        (r, i) => `<tr class="${i < 2 ? 'gold' : 'silver'}"><td class="name"><span class="pos">${i + 1}</span>${esc(r.name)}</td>
+        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < 2 ? 'gold' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
         <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td class="pts">${r.pts}</td></tr>`,
       )
       .join('')}
@@ -154,34 +200,69 @@ function tableHtml(g) {
 }
 
 function viewTable() {
-  return `${tableHtml('A')}${tableHtml('B')}
-    <div class="legend"><span><i style="background:var(--gold)"></i>Semifinals d’Or</span><span><i style="background:var(--silver)"></i>Semifinals de Plata</span></div>
-    <p class="hint">Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</p>`;
+  return `<h2 class="sec">Classificació</h2>${tableHtml('A', 0)}${tableHtml('B', 1)}
+    <div class="legend"><span><i></i>Semifinals d’Or</span><span><i class="s"></i>Semifinals de Plata</span></div>
+    <p class="hint">Toca un equip per veure només els seus partits.<br>Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</p>`;
 }
 
 function viewBracket() {
-  const block = (medal, title, stages) => {
-    const ms = T.matches.filter((m) => stages.includes(m.stage)).map((m) => matchView(T, m));
-    return `<h2 style="color:var(--${medal})">${title}</h2>${ms.map(matchCard).join('')}`;
-  };
-  return `${champions()}${block('gold', 'Or', ['gold-semi', 'gold-3rd', 'gold-final'])}${block('silver', 'Plata', ['silver-semi', 'silver-3rd', 'silver-final'])}
-    <p class="hint">Les semifinals i la final són a partit únic. Si hi ha empat, es decideix amb 3 penals (i mort sobtada).</p>`;
+  const pick = (suffix) => T.matches.filter((m) => m.stage === `${medal}-${suffix}`).map((m) => matchView(T, m));
+  let n = 0;
+  const cards = (arr) => arr.map((m) => card(m, n++)).join('');
+  return `<h2 class="sec">Quadre</h2>
+    <div class="seg ${medal === 'silver' ? 'r' : ''}"><span class="thumb"></span>
+      <button data-medal="gold" class="${medal === 'gold' ? 'on' : ''}">Or</button><button data-medal="silver" class="${medal === 'silver' ? 'on' : ''}">Plata</button></div>
+    ${champions(medal)}
+    <h2 class="sec">Semifinals</h2>${cards(pick('semi'))}
+    <h2 class="sec">Final</h2><div class="finalwrap">${cards(pick('final'))}</div>
+    <h2 class="sec">3r i 4t lloc</h2>${cards(pick('3rd'))}
+    <p class="hint">Semifinals i final a partit únic. En cas d’empat: 3 penals i, si cal, mort sobtada.</p>`;
 }
 
 function render() {
   if (!T) return;
-  setMarquee();
-  const nm = esc(T.name).replace(/(5x5)/i, '<em>$1</em>');
-  $head.innerHTML = `<h1>${nm}</h1>
-    <div class="chips">${T.category ? `<span class="chip hot">${esc(T.category)}</span>` : ''}<span class="chip">${esc(fmtDate(T.date))}</span>${T.venue ? `<span class="chip">📍 ${esc(T.venue)}</span>` : ''}</div>`;
+  const nm = esc(T.name);
+  $head.innerHTML = `<h1>${nm.replace(/(5x5)/i, '<span class="o">$1</span>')}</h1>
+    <div class="chips">${T.category ? `<span class="chip solid">${esc(T.category)}</span>` : ''}<span class="chip">${esc(fmtDate(T.date))}</span>${T.venue ? `<span class="chip">${esc(T.venue)}</span>` : ''}</div>`;
+  $hero.classList.add('compact');
+  const any = T.matches.some((m) => m.status === 'live');
+  $tabs.querySelector('[data-tab=matches] .live-dot')?.remove();
+  if (any) $tabs.querySelector('[data-tab=matches]').insertAdjacentHTML('beforeend', '<i class="live-dot"></i>');
   const y = window.scrollY;
-  $app.innerHTML = (tab === 'matches' ? viewMatches() : tab === 'table' ? viewTable() : viewBracket()) +
-    `<div class="updated">Actualitzat automàticament · <a href="/">Altres dies</a></div>`;
+  $app.innerHTML =
+    (tab === 'matches' ? viewMatches() : tab === 'table' ? viewTable() : viewBracket()) +
+    `<div class="updated"><span id="upd"></span> · <button id="refresh">Actualitzar</button> · <a href="/">Altres dies</a></div>`;
   window.scrollTo(0, y);
-  const f = document.getElementById('filter');
-  if (f) f.onchange = () => { teamFilter = f.value; render(); };
+  animate = false;
+  bumps.clear();
   tickClocks();
 }
+
+function setTab(t) {
+  tab = t;
+  $tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
+  $ind.style.transform = `translateX(${['matches', 'table', 'bracket'].indexOf(t) * 100}%)`;
+}
+
+function setFav(id) {
+  fav = id;
+  localStorage.setItem(`gp_fav_${slug}`, id);
+  const wasTab = tab;
+  if (tab !== 'matches') setTab('matches');
+  animate = true;
+  window.scrollTo(0, wasTab === 'matches' ? window.scrollY : 0);
+  render();
+}
+
+$app.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-pick]');
+  if (p) return setFav(p.dataset.pick === fav ? '' : p.dataset.pick);
+  const t = e.target.closest('[data-team]');
+  if (t) return setFav('');
+  const m = e.target.closest('[data-medal]');
+  if (m) { medal = m.dataset.medal; animate = true; render(); return; }
+  if (e.target.closest('#refresh')) refresh(true);
+});
 
 function tickClocks() {
   if (!T) return;
@@ -189,37 +270,74 @@ function tickClocks() {
   document.querySelectorAll('[data-clock]').forEach((el) => {
     const m = T.matches.find((x) => x.id === el.dataset.clock);
     if (!m) return;
-    const ms = elapsedMs(m, now);
-    el.textContent = formatClock(Math.min(ms, 99 * 60000)) + (m.clock.running ? '' : ' ⏸');
+    el.textContent = formatClock(Math.min(elapsedMs(m, now), 99 * 60000)) + (m.clock.running ? '' : ' ⏸');
   });
+  const u = document.getElementById('upd');
+  if (u) {
+    const s = Math.max(0, Math.round((Date.now() - lastFetch) / 1000));
+    u.textContent = s < 4 ? 'Actualitzat ara mateix' : `Actualitzat fa ${s} s`;
+  }
 }
 
-async function refresh() {
+/* avís de gol */
+function detectGoals(next) {
+  const snap = Object.fromEntries(next.matches.map((m) => [m.id, { hs: m.hs, as: m.as, st: m.status }]));
+  if (prev) {
+    for (const m of next.matches) {
+      const p = prev[m.id];
+      if (!p || m.status !== 'live' || p.st !== 'live') continue;
+      const scored = m.hs > p.hs ? 'h' : m.as > p.as ? 'a' : null;
+      if (!scored) continue;
+      bumps.add(`${m.id}:${scored}`);
+      const v = matchView(next, m);
+      showGoal(scored === 'h' ? v.homeTeam.name : v.awayTeam.name, `${v.homeTeam.name} ${m.hs} - ${m.as} ${v.awayTeam.name}`);
+    }
+  }
+  prev = snap;
+}
+function showGoal(who, line) {
+  if (navigator.vibrate) navigator.vibrate(120);
+  const el = document.createElement('div');
+  el.className = 'goal';
+  el.innerHTML = `<div class="g">GOL</div><div><b>${esc(who)}</b><small>${esc(line)}</small></div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('out'), 3800);
+  setTimeout(() => el.remove(), 4300);
+}
+
+async function refresh(manual = false) {
   try {
-    const { tournament } = await getJson(`/api/tournaments/${encodeURIComponent(slug)}`);
+    const { tournament } = await getJson(`/api/tournaments/${encodeURIComponent(slug)}${manual ? `?fresh=${Date.now()}` : ''}`);
     const changed = !T || tournament.updatedAt !== T.updatedAt;
+    detectGoals(tournament);
     T = tournament;
     if (changed) render();
-  } catch (e) {
-    if (!T) $app.innerHTML = '<p class="empty">No s’ha trobat aquest torneig. <a href="/">Veure tots els dies</a></p>';
+    else if (manual) toast('Tot al dia');
+  } catch {
+    if (!T) $app.innerHTML = '<p class="empty">No s’ha trobat aquest torneig.<br><a href="/">Veure tots els dies</a></p>';
+    else if (manual) toast('Sense connexió');
   }
 }
 
 async function showTournament() {
   $tabs.hidden = false;
+  $app.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata');
   $tabs.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tab]');
-    if (!b) return;
-    tab = b.dataset.tab;
-    $tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    window.scrollTo(0, 0);
+    if (!b || b.dataset.tab === tab) return;
+    setTab(b.dataset.tab);
+    window.scrollTo({ top: 0 });
+    animate = true;
     render();
   });
+  setTab('matches');
   await refresh();
   setInterval(tickClocks, 1000);
-  timer = setInterval(() => !document.hidden && refresh(), POLL_MS);
+  setInterval(() => !document.hidden && refresh(), POLL_MS);
   document.addEventListener('visibilitychange', () => !document.hidden && refresh());
 }
 
+setShare();
 if (slug) showTournament();
 else showList();

@@ -10,6 +10,10 @@
     "@netlify/blobs": "^8.1.0"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/archivo-black": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
     "qrcode": "^1.5.4"
   }
 }
