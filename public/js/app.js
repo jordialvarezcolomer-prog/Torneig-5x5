@@ -30,7 +30,8 @@ async function getJson(url) {
 /* ---------- llista de dies ---------- */
 async function showList() {
   $tabs.hidden = true;
-  $head.innerHTML = '<h1>Torneig 5x5</h1><div class="sub">Tria el dia per veure resultats i classificació</div>';
+  $head.innerHTML = '<h1>Growth Project <em>5x5</em></h1><div class="sub">Resultats i classificació en directe. Tria el dia.</div>';
+  setMarquee();
   const load = async () => {
     try {
       const { tournaments } = await getJson('/api/tournaments');
@@ -42,12 +43,15 @@ async function showList() {
       const sorted = [...tournaments].sort((a, b) => (b.date === today) - (a.date === today) || a.date.localeCompare(b.date));
       $app.innerHTML = sorted
         .map((t) => `
-          <a class="card" href="/?t=${encodeURIComponent(t.slug)}">
-            <div class="row"><b style="font-size:18px">${esc(fmtDate(t.date))}</b>
-              ${t.live ? '<span class="badge live">En directe</span>' : t.date === today ? '<span class="badge today">Avui</span>' : t.finished ? '<span class="badge soft">Finalitzat</span>' : ''}
+          <a class="card ticket ${t.date === today ? 'is-today' : ''}" href="/?t=${encodeURIComponent(t.slug)}">
+            <div class="d"><b>${new Date(t.date + 'T12:00:00').getDate()}</b><span>${new Date(t.date + 'T12:00:00').toLocaleDateString('ca-ES', { month: 'short' }).replace('.', '')}</span></div>
+            <div class="i">
+              <div class="row"><b>${t.category ? esc(t.category) : esc(t.name)}</b>
+                ${t.live ? '<span class="badge live">En directe</span>' : t.date === today ? '<span class="badge today">Avui</span>' : t.finished ? '<span class="badge soft" style="color:#aaa;border-color:#444">Finalitzat</span>' : ''}
+              </div>
+              <div class="sub">${esc(fmtDate(t.date))}</div>
+              ${t.venue ? `<div class="sub">${esc(t.venue)}</div>` : ''}
             </div>
-            <div class="sub">${esc(t.name)}${t.category ? ' · ' + esc(t.category) : ''}</div>
-            ${t.venue ? `<div class="sub">${esc(t.venue)}</div>` : ''}
           </a>`)
         .join('');
     } catch {
@@ -61,6 +65,22 @@ async function showList() {
 /* ---------- torneig ---------- */
 const stageLabel = (m) => (m.stage === 'group' ? `Grup ${m.group}` : STAGES[m.stage].label);
 const stageClass = (m) => STAGES[m.stage].medal || '';
+
+function setMarquee() {
+  const t = 'Growth Project 5x5  ✦  Resultats en directe  ✦  Classificació  ✦  ';
+  document.getElementById('marq').textContent = t.repeat(8);
+}
+
+function champions() {
+  return ['gold', 'silver']
+    .map((medal) => {
+      const f = T.matches.find((m) => m.stage === `${medal}-final`);
+      const wl = f && winnerLoser(T, f);
+      if (!wl) return '';
+      return `<div class="champ ${medal}"><div class="t">🏆</div><div><small>Campions ${medal === 'gold' ? 'd’Or' : 'de Plata'}</small><b>${esc(wl.winner.name)}</b></div></div>`;
+    })
+    .join('');
+}
 
 function teamHtml(side, t, m, right) {
   const x = side === 'h' ? m.homeTeam : m.awayTeam;
@@ -89,7 +109,7 @@ function matchCard(m) {
       : m.status === 'finished'
         ? '<span>Finalitzat</span>'
         : '';
-  return `<div class="card match ${m.status === 'live' ? 'live' : ''} ${m.status === 'finished' ? 'done' : ''}">
+  return `<div class="card match g-${stageClass(m)} ${m.status === 'live' ? 'live' : ''} ${m.status === 'finished' ? 'done' : ''}">
     <div class="meta"><span>${m.start} - ${m.end} · <span class="stage ${stageClass(m)}">${esc(stageLabel(m))}</span></span><span>${status}</span></div>
     <div class="teams">${teamHtml('h', T, m)}${scoreHtml(m)}${teamHtml('a', T, m, true)}</div>
   </div>`;
@@ -112,6 +132,7 @@ function viewMatches() {
   if (teamFilter) list = views.filter((m) => m.homeTeam?.id === teamFilter || m.awayTeam?.id === teamFilter);
   const next = views.find((m) => m.status === 'pending' && m.stage !== 'awards');
   return `
+    ${champions()}
     ${live.length ? `<h2>Ara mateix</h2>${live.map(liveBox).join('')}` : next ? `<h2>Següent partit</h2>${matchCard(next)}` : ''}
     <h2>Calendari</h2>
     <select id="filter" aria-label="Filtrar per equip">${opts}</select>
@@ -143,14 +164,16 @@ function viewBracket() {
     const ms = T.matches.filter((m) => stages.includes(m.stage)).map((m) => matchView(T, m));
     return `<h2 style="color:var(--${medal})">${title}</h2>${ms.map(matchCard).join('')}`;
   };
-  return `${block('gold', 'Or', ['gold-semi', 'gold-3rd', 'gold-final'])}${block('silver', 'Plata', ['silver-semi', 'silver-3rd', 'silver-final'])}
+  return `${champions()}${block('gold', 'Or', ['gold-semi', 'gold-3rd', 'gold-final'])}${block('silver', 'Plata', ['silver-semi', 'silver-3rd', 'silver-final'])}
     <p class="hint">Les semifinals i la final són a partit únic. Si hi ha empat, es decideix amb 3 penals (i mort sobtada).</p>`;
 }
 
 function render() {
   if (!T) return;
-  $head.innerHTML = `<h1>${esc(T.name)}${T.category ? ' · ' + esc(T.category) : ''}</h1>
-    <div class="sub">${esc(fmtDate(T.date))}${T.venue ? ' · ' + esc(T.venue) : ''}</div>`;
+  setMarquee();
+  const nm = esc(T.name).replace(/(5x5)/i, '<em>$1</em>');
+  $head.innerHTML = `<h1>${nm}</h1>
+    <div class="chips">${T.category ? `<span class="chip hot">${esc(T.category)}</span>` : ''}<span class="chip">${esc(fmtDate(T.date))}</span>${T.venue ? `<span class="chip">📍 ${esc(T.venue)}</span>` : ''}</div>`;
   const y = window.scrollY;
   $app.innerHTML = (tab === 'matches' ? viewMatches() : tab === 'table' ? viewTable() : viewBracket()) +
     `<div class="updated">Actualitzat automàticament · <a href="/">Altres dies</a></div>`;

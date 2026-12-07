@@ -1,4 +1,4 @@
-# Torneig 5x5 · Growth Project
+# Growth Project 5x5
 
 Web de resultats en directe (mòbil primer) per als torneigs 5x5. Sense base de dades externa:
 Netlify Functions + Netlify Blobs. Només qui té la contrasenya pot editar.

@@ -166,7 +166,7 @@ function viewNew() {
     <p class="sub">Genera tot el calendari (12 partits de grup + semifinals, 3r-4t lloc, finals i premis) amb els equips que posis. Cada dia és independent.</p>
     <form id="nf">
       <div class="card">
-        <label>Nom</label><input name="name" type="text" value="${esc(base.name || '5x5 Growth Project')}" required>
+        <label>Nom</label><input name="name" type="text" value="${esc(base.name || 'Growth Project 5x5')}" required>
         <div class="grid2"><div><label>Categoria</label><input name="category" type="text" value="${esc(base.category || 'Infantil')}"></div>
         <div><label>Data</label><input name="date" type="date" value="${list.length ? '' : '2026-12-08'}" required></div></div>
         <label>Lloc</label><input name="venue" type="text" value="${esc(base.venue || 'Pavelló de Sant Vicenç de Torelló')}">
