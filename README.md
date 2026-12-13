@@ -26,4 +26,7 @@ Cada dia té el seu enllaç; el QR porta a la llista i la gent tria el dia.
 4. *Settings → Variables and Secrets* → afegeix `ADMIN_PASSWORD` (tipus *Secret*).
 5. Torna a desplegar. La taula es crea sola la primera vegada.
 
+### Variant «Workers» (el flux nou de Cloudflare, `npx wrangler deploy`)
+El fitxer `wrangler.jsonc` ja ho deixa llest: `src/worker.js` serveix `/api/*` i la carpeta `public` són els fitxers estàtics. La base de dades D1 `DB` es crea sola en desplegar. Només cal afegir el *Secret* `ADMIN_PASSWORD` (*Settings → Variables and Secrets*).
+
 La lògica de l'API és a `lib/handler.mjs` i la comparteixen Netlify (`netlify/functions/api.mjs`) i Cloudflare (`functions/api/[[path]].js`).
