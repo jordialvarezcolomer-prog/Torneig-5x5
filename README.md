@@ -18,3 +18,12 @@ Cada dia té el seu enllaç; el QR porta a la llista i la gent tria el dia.
 
 ## Desenvolupament
 `npm test` — tests de la lògica (classificació, desempats, quadre, cronòmetre).
+
+## Desplegar a Cloudflare Pages (alternativa a Netlify)
+1. Cloudflare → *Workers & Pages → Create → Pages → Connect to Git* → aquest repositori.
+2. Build command: buit. **Build output directory: `public`**.
+3. Crea una base de dades *Storage & Databases → D1 SQL database* (p. ex. `torneig`) i, al projecte, *Settings → Bindings → Add → D1 database* amb el nom de variable **`DB`**.
+4. *Settings → Variables and Secrets* → afegeix `ADMIN_PASSWORD` (tipus *Secret*).
+5. Torna a desplegar. La taula es crea sola la primera vegada.
+
+La lògica de l'API és a `lib/handler.mjs` i la comparteixen Netlify (`netlify/functions/api.mjs`) i Cloudflare (`functions/api/[[path]].js`).
