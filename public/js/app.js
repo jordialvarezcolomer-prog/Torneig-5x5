@@ -11,6 +11,21 @@ const LIVE_MS = 20000; // cada quant es refresca quan hi ha un partit en joc
 const IDLE_MS = 45000; // i quan no n'hi ha cap
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SPONSORS = [
+  ['Farmàcia Laia Boada Castells', 'farmacia'], ['Ferreteria Tió', 'ferreteria-tio'], ['Metal·lúrgiques Carmona', 'carmona'],
+  ['Montserrat Carrera, estanc i queviures', 'montserrat-carrera'], ['Subministres Industrials Lloriana', 'lloriana'],
+  ['Llach Grup', 'llach'], ['Susanna, imatge home / dona', 'susanna'], ['De cap a peus, centre de salut integral', 'decapeus'],
+  ['Autorentat i pàrquing de caravanes SVT', 'autorentat'],
+];
+const FIELD_LOGO = { 'Camp Ferreteria Tió': 'ferreteria-tio', 'Camp Subministres Industrials Lloriana': 'lloriana' };
+const sponsorImg = (k, n) => `<img src="/img/sp/${k}.png" alt="${esc(n)}" loading="lazy" decoding="async">`;
+
+function sponsorBand() {
+  const items = SPONSORS.map(([n, k]) => `<li title="${esc(n)}">${sponsorImg(k, n)}</li>`).join('');
+  return `<section class="spons" aria-label="Patrocinadors"><h2 class="sec">Amb el suport de</h2>
+    <div class="spons-roll"><ul class="spons-track">${items}${items.replace(/<li /g, '<li aria-hidden="true" ')}</ul></div></section>`;
+}
+
 const ICON = { arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>') };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,6 +81,7 @@ async function showList() {
   setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata');
   $app.innerHTML = '<div class="skel"></div><div class="skel"></div>';
   let first = true;
+  let lastHtml = '';
   const load = async () => {
     try {
       const { tournaments } = await getJson('/api/tournaments');
@@ -94,9 +110,10 @@ async function showList() {
           ${fin ? '<div class="stamp"><span>Fet</span><small>Finalitzat</small></div>' : `<div class="go">${ICON.arrow}</div>`}
         </a>`;
       };
-      $app.innerHTML =
-        (upcoming.length ? '<h2 class="sec">Propers dies</h2>' + upcoming.map(ticket).join('') : '') +
+      const html =
+        sponsorBand() + (upcoming.length ? '<h2 class="sec">Propers dies</h2>' + upcoming.map(ticket).join('') : '') +
         (done.length ? '<h2 class="sec">Ja s’ha jugat</h2>' + done.map(ticket).join('') : '');
+      if (html.replace(/ reveal/g, '') !== lastHtml) { $app.innerHTML = html; lastHtml = html.replace(/ reveal/g, ''); }
       first = false;
     } catch {
       if (first) $app.innerHTML = '<p class="empty">No s’ha pogut carregar.<br>Comprova la connexió i torna-ho a provar.</p>';
@@ -143,7 +160,7 @@ function card(m, i = 0) {
       ? `<div class="top lt"><div class="l">${status}</div><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div></div>`
       : `<div class="top"><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div><div class="l">${status}</div></div>`}
     ${row('h')}${row('a')}
-    ${m.field ? `<div class="fld">${esc(m.field)}</div>` : ''}
+    ${m.field ? `<div class="fld">${FIELD_LOGO[m.field] ? `<span class="fld-logo">${sponsorImg(FIELD_LOGO[m.field], m.field)}</span>` : ''}<span>${esc(m.field)}</span></div>` : ''}
   </div>`;
 }
 
