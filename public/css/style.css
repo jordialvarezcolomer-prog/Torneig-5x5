@@ -275,11 +275,10 @@ html.splash .reveal { animation-delay: calc(1.75s + var(--i, 0) * 45ms); }
 /* patrocinadors */
 .spons { margin: 4px 0 10px; }
 .spons-roll { overflow: hidden; margin: 0 -20px; padding: 6px 0 14px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
-.spons-track { display: flex; align-items: center; gap: 14px; width: max-content; margin: 0; padding: 0 7px; list-style: none; animation: spons 55s linear infinite; }
+.spons-track { display: flex; align-items: center; gap: 14px; width: max-content; margin: 0; padding: 0 7px; list-style: none; animation: spons 28s linear infinite; }
 .spons-roll:hover .spons-track, .spons-roll:active .spons-track { animation-play-state: paused; }
 .spons-track li { flex: none; height: 74px; min-width: 120px; max-width: 190px; padding: 12px 18px; background: #fff; border: 1px solid var(--line); border-radius: 18px; display: flex; align-items: center; justify-content: center; }
-.spons-track img { max-height: 100%; max-width: 100%; width: auto; height: auto; object-fit: contain; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.05); opacity: .82; transition: filter .3s, opacity .3s; }
-.spons-track li:hover img { filter: none; opacity: 1; }
+.spons-track img { max-height: 100%; max-width: 100%; width: auto; height: auto; object-fit: contain; mix-blend-mode: multiply; opacity: 1; }
 @keyframes spons { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .spons-track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; } .spons-track li[aria-hidden], .spons-track img[aria-hidden] { display: none; } .spons-roll { margin: 0; -webkit-mask-image: none; mask-image: none; } }
 .mc .fld { display: flex; align-items: center; gap: 8px; }
