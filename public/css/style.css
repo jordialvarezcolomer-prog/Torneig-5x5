@@ -367,3 +367,6 @@ button, .cb, .tabs { -webkit-user-select: none; user-select: none; -webkit-touch
 @keyframes sTile { to { opacity: 1; transform: none; } }
 @keyframes sTxt2 { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .s-sp li, .s-sp small { opacity: 1; transform: none; animation: none; } }
+
+.mm-item.ig svg { width: 20px; height: 20px; fill: none; stroke: none; }
+.mm-item.ig { margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }

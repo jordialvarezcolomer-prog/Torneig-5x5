@@ -97,7 +97,10 @@ function minimenu() {
       <a class="mm-item home" href="/" role="menuitem">${svg('<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>')}<span>Inici<small>Tots els dies</small></span></a>
       <div class="mm-days" id="mmDays"></div>
       <button class="mm-item" id="mmShare" role="menuitem">${svg('<path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>')}<span>Compartir<small>Envia l’enllaç d’aquest dia</small></span></button>
-      <button class="mm-item" id="mmTop" role="menuitem">${svg('<path d="M12 19V5M6 11l6-6 6 6"/>')}<span>A dalt de tot</span></button>
+      <a class="mm-item ig" href="https://www.instagram.com/growthpr_/" target="_blank" rel="noopener" role="menuitem">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="igg" cx=".3" cy="1.05" r="1.2"><stop offset="0" stop-color="#fdf497"/><stop offset=".08" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient></defs>
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igg)"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="#fff"/></svg>
+        <span>Instagram<small>@growthpr_</small></span></a>
     </div>
     <button class="mm-fab" aria-label="Menú" aria-expanded="false"><i></i><i></i><i></i></button>`;
   document.body.appendChild(el);
@@ -107,7 +110,6 @@ function minimenu() {
   fab.addEventListener('click', () => { set(sheet.hidden); navigator.vibrate?.(8); });
   document.addEventListener('click', (e) => { if (!el.contains(e.target)) set(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
-  el.querySelector('#mmTop').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); set(false); });
   el.querySelector('#mmShare').addEventListener('click', () => { document.getElementById('share')?.click(); set(false); });
   getJson('/api/tournaments').then(({ tournaments }) => {
     const others = tournaments.filter((t) => t.slug !== slug).sort((a, b) => a.date.localeCompare(b.date));
