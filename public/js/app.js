@@ -44,7 +44,17 @@ function startSpons() {
   const end = () => { drag = null; el()?.classList.remove('grab'); hold(); };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
-  document.addEventListener('wheel', (e) => { if (e.target.closest?.('.spons-roll') && Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(); }, { passive: true });
+  // Gest de dos dits al trackpad (o Maj + roda): si té component horitzontal, mou la cinta encara que sigui una mica en diagonal.
+  document.addEventListener('wheel', (e) => {
+    const r = e.target.closest?.('.spons-roll');
+    if (!r) return;
+    const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+    if (Math.abs(dx) < 1 || Math.abs(dx) < Math.abs(dy) * 0.4) return; // vertical pur: deixa que es mogui la pàgina
+    e.preventDefault();
+    hold(3000);
+    r.scrollLeft += dx * (e.deltaMode === 1 ? 32 : 1);
+  }, { passive: false });
   document.addEventListener('scroll', (e) => {
     const r = e.target?.classList?.contains('spons-roll') ? e.target : null;
     if (!r) return;
