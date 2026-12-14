@@ -27,60 +27,70 @@ const SPONSORS = [
 const FIELD_LOGO = { 'Camp Ferreteria Tió': 'ferreteria-tio', 'Camp Subministres Industrials Lloriana': 'lloriana' };
 const sponsorImg = (k, n) => `<img src="/img/sp/${k}.png" alt="${esc(n)}" loading="lazy" decoding="async">`;
 
-/* La cinta va sola, però es pot arrossegar amb el dit/ratolí o desplaçar amb el trackpad; reprèn l'autoplay en deixar-la. */
+/* Cinta de patrocinadors: avança sola amb transform (no amb scrollLeft, que a iOS no és fiable).
+   Es pot arrossegar amb el dit o el ratolí, o moure amb el trackpad; en deixar-la, l'impuls s'esmorteeix i torna a la velocitat d'abans,
+   sempre en el mateix sentit. */
 let sponsLoop = false;
 function startSpons() {
   if (sponsLoop) return;
   sponsLoop = true;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lastSet = 0; let pos = 0; let resync = true; let last = 0; let pausedUntil = 0; let drag = null;
-  const el = () => document.querySelector('.spons-roll');
-  const half = (r) => r.scrollWidth / 2;
-  const hold = (ms = 2500) => { pausedUntil = performance.now() + ms; resync = true; };
+  const V0 = reduce ? 0 : 0.045; // px per ms
+  let x = 0; let v = V0; let last = 0;
+  let drag = null; // { id, lastX, samples }
+  const roll = () => document.querySelector('.spons-roll');
+  const track = () => document.querySelector('.spons-track');
+  const period = () => (track()?.offsetWidth || 2) / 2;
+  const wrap = () => { const h = period(); x = ((x % h) + h) % h; };
   const inBand = (e) => e.target?.closest?.('.spons-roll');
-  // Qualsevol toc o gest a sobre de la cinta la pausa; en deixar-la, torna a avançar sola des d'on és.
-  for (const ev of ['touchstart', 'pointerdown']) document.addEventListener(ev, (e) => {
+
+  document.addEventListener('pointerdown', (e) => {
     const r = inBand(e);
-    if (!r) return;
-    hold(4000);
-    if (ev === 'pointerdown' && e.pointerType === 'mouse') { drag = { x: e.clientX, left: r.scrollLeft }; r.classList.add('grab'); }
+    if (!r || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { id: e.pointerId, lastX: e.clientX, samples: [{ t: performance.now(), x: e.clientX }] };
+    r.classList.add('grab');
+    try { r.setPointerCapture(e.pointerId); } catch { /* ok */ }
   }, { passive: true });
   document.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const r = el();
-    if (r) { r.scrollLeft = drag.left - (e.clientX - drag.x); hold(4000); }
-  });
-  const end = () => { drag = null; el()?.classList.remove('grab'); hold(); };
-  for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) document.addEventListener(ev, end, { passive: true });
+    if (!drag || e.pointerId !== drag.id) return;
+    x -= e.clientX - drag.lastX;
+    drag.lastX = e.clientX;
+    const now = performance.now();
+    drag.samples.push({ t: now, x: e.clientX });
+    while (drag.samples.length > 2 && now - drag.samples[0].t > 120) drag.samples.shift();
+  }, { passive: true });
+  const release = (e) => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const s = drag.samples;
+    const a = s[0]; const b = s[s.length - 1];
+    const dt = b.t - a.t;
+    // si s'ha deixat anar tard o sense moviment, no hi ha impuls: continua a la velocitat normal
+    v = dt > 8 && performance.now() - b.t < 80 ? Math.max(-3, Math.min(3, -(b.x - a.x) / dt)) : V0;
+    drag = null;
+    roll()?.classList.remove('grab');
+  };
+  document.addEventListener('pointerup', release, { passive: true });
+  document.addEventListener('pointercancel', release, { passive: true });
   // Gest de dos dits al trackpad (o Maj + roda): si té component horitzontal, mou la cinta encara que sigui una mica en diagonal.
   document.addEventListener('wheel', (e) => {
-    const r = inBand(e);
-    if (!r) return;
+    if (!inBand(e)) return;
     const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
     const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
     if (Math.abs(dx) < 1 || Math.abs(dx) < Math.abs(dy) * 0.4) return; // vertical pur: deixa que es mogui la pàgina
     e.preventDefault();
-    hold(3000);
-    r.scrollLeft += dx * (e.deltaMode === 1 ? 32 : 1);
+    x += dx * (e.deltaMode === 1 ? 32 : 1);
   }, { passive: false });
-  // Un scroll que no hem fet nosaltres (dit, inèrcia, teclat…) també la pausa. També fa el bucle sense fi.
-  document.addEventListener('scroll', (e) => {
-    const r = e.target?.classList?.contains('spons-roll') ? e.target : null;
-    if (!r) return;
-    const h = half(r);
-    if (r.scrollLeft >= h) r.scrollLeft -= h; else if (r.scrollLeft <= 0) r.scrollLeft += h;
-    if (Math.abs(r.scrollLeft - lastSet) > 3 && !(Math.abs(r.scrollLeft - lastSet) > h - 3)) hold();
-  }, true);
+
   const tick = (t) => {
-    const r = el();
-    if (r && !reduce && !document.hidden && t > pausedUntil && !drag) {
-      if (resync) { pos = r.scrollLeft; resync = false; }
-      pos += Math.min(64, t - (last || t)) * 0.045; // px per ms (acumulat en decimals perquè scrollLeft es pot arrodonir)
-      if (pos >= half(r)) pos -= half(r);
-      r.scrollLeft = pos;
-      lastSet = r.scrollLeft;
-    } else if (r) {
-      lastSet = r.scrollLeft;
+    const tr = track();
+    if (tr && !document.hidden) {
+      const dt = Math.min(64, t - (last || t));
+      if (!drag) {
+        x += v * dt;
+        v += (V0 - v) * (1 - Math.exp(-dt / 700)); // l'impuls s'esmorteeix i torna a la velocitat i sentit d'abans
+      }
+      wrap();
+      tr.style.transform = `translate3d(${-x.toFixed(2)}px,0,0)`;
     }
     last = t;
     requestAnimationFrame(tick);
