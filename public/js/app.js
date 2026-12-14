@@ -1,4 +1,4 @@
-import { STAGES, standings, matchView, elapsedMs, formatClock, winnerLoser } from './core.mjs';
+import { STAGES, groupsOf, standings, matchView, elapsedMs, formatClock, winnerLoser } from './core.mjs';
 
 const $app = document.getElementById('app');
 const $head = document.getElementById('head');
@@ -101,10 +101,10 @@ async function showList() {
 }
 
 /* ================= torneig ================= */
-const stageShort = { 'silver-semi': 'Semifinal', 'gold-semi': 'Semifinal', 'silver-3rd': '3r-4t lloc', 'gold-3rd': '3r-4t lloc', 'silver-final': 'Final', 'gold-final': 'Final' };
+const stageShort = { 'silver-qf': 'Quarts', 'gold-qf': 'Quarts', 'silver-semi': 'Semifinal', 'gold-semi': 'Semifinal', 'silver-3rd': '3r-4t lloc', 'gold-3rd': '3r-4t lloc', 'silver-final': 'Final', 'gold-final': 'Final' };
 
 function stagePill(m) {
-  if (m.stage === 'group') return `<span class="pill">Grup ${m.group}</span>`;
+  if (m.stage === 'group') return `<span class="pill">${T.format === 'league8' ? 'Lligueta' : 'Grup ' + m.group}</span>`;
   const medalKey = STAGES[m.stage].medal;
   return `<span class="pill"><span class="medal ${medalKey}"></span>${medalKey === 'gold' ? 'Or' : 'Plata'} · ${stageShort[m.stage]}</span>`;
 }
@@ -137,6 +137,7 @@ function card(m, i = 0) {
       ? `<div class="top lt"><div class="l">${status}</div><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div></div>`
       : `<div class="top"><div class="l"><span class="when">${m.start}</span>${stagePill(m)}</div><div class="l">${status}</div></div>`}
     ${row('h')}${row('a')}
+    ${m.field ? `<div class="fld">${esc(m.field)}</div>` : ''}
   </div>`;
 }
 
@@ -190,11 +191,13 @@ function viewMatches() {
 
 function tableHtml(g, idx) {
   const rows = standings(T, g);
-  return `<div class="tbl ${animate ? 'reveal' : ''}" style="--i:${idx}"><h3>Grup ${g}</h3>
+  const lg = T.format === 'league8';
+  const goldN = lg ? 4 : 2;
+  return `<div class="tbl ${animate ? 'reveal' : ''}" style="--i:${idx}"><h3>${lg ? 'Classificació general' : 'Grup ' + g}</h3>
     <table><thead><tr><th>Equip</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>
     ${rows
       .map(
-        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${i === 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < 2 ? 'gold' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
+        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${i === goldN - 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < goldN ? 'gold' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
         <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td class="pts">${r.pts}</td></tr>`,
       )
       .join('')}
@@ -202,8 +205,9 @@ function tableHtml(g, idx) {
 }
 
 function viewTable() {
-  return `<h2 class="sec">Classificació</h2>${tableHtml('A', 0)}${tableHtml('B', 1)}
-    <div class="legend"><span><i></i>Passen a semifinals d’Or</span><span><i class="s"></i>Passen a semifinals de Plata</span></div>
+  const nxt = T.format === 'groups4' ? 'quarts' : 'semifinals';
+  return `<h2 class="sec">Classificació</h2>${groupsOf(T).map((g, i) => tableHtml(g, i)).join('')}
+    <div class="legend"><span><i></i>Passen a ${nxt} d’Or</span><span><i class="s"></i>Passen a ${nxt} de Plata</span></div>
     <p class="hint">Toca un equip per veure només els seus partits.<br>Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</p>`;
 }
 
@@ -215,17 +219,18 @@ function viewBracket() {
     <div class="seg ${medal === 'silver' ? 'r' : ''}"><span class="thumb"></span>
       <button data-medal="gold" class="${medal === 'gold' ? 'on' : ''}"><i class="medal gold"></i>Or</button><button data-medal="silver" class="${medal === 'silver' ? 'on' : ''}"><i class="medal silver"></i>Plata</button></div>
     ${champions(medal)}
+    ${T.format === 'groups4' ? `<h2 class="sec">Quarts de final</h2>${cards(pick('qf'))}` : ''}
     <h2 class="sec">Semifinals</h2>${cards(pick('semi'))}
     <h2 class="sec">Final</h2><div class="finalwrap">${cards(pick('final'))}</div>
     <h2 class="sec">3r i 4t lloc</h2>${cards(pick('3rd'))}
-    <p class="hint">Semifinals i final a partit únic. En cas d’empat: 3 penals i, si cal, mort sobtada.</p>`;
+    <p class="hint">Eliminatòries a partit únic. En cas d’empat: 3 penals i, si cal, mort sobtada.</p>`;
 }
 
 function render() {
   if (!T) return;
   const nm = esc(T.name);
-  $head.innerHTML = `<h1>${nm.replace(/(5x5)/i, '<span class="o">$1</span>')}</h1>
-    <div class="chips">${T.category ? `<span class="chip solid">${esc(T.category)}</span>` : ''}<span class="chip">${esc(fmtDate(T.date))}</span>${T.venue ? `<span class="chip">${esc(T.venue)}</span>` : ''}</div>`;
+  $head.innerHTML = `<h1>${nm.replace(/(\dx\d)/i, '<span class="o">$1</span>')}</h1>
+    <div class="chips">${T.category ? `<span class="chip solid">${esc(T.category)}</span>` : ''}<span class="chip">${esc(fmtDate(T.date))}</span>${T.venue ? `<span class="chip">${esc(T.venue)}</span>` : ''}${T.closed ? '<span class="chip solid">Finalitzat</span>' : ''}</div>`;
   $hero.classList.add('compact');
   const any = T.matches.some((m) => m.status === 'live');
   $tabs.querySelector('[data-tab=matches] .live-dot')?.remove();

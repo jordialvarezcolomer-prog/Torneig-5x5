@@ -106,7 +106,7 @@ function controlCard(m) {
   if (m.stage === 'awards') return '';
   const v = matchView(T, m);
   const ready = v.homeTeam.id && v.awayTeam.id;
-  const head = `<div class="meta"><span>${m.start}-${m.end} · <span class="stage ${STAGES[m.stage].medal || ''}">${m.stage === 'group' ? 'Grup ' + m.group : STAGES[m.stage].label}</span></span>
+  const head = `<div class="meta"><span>${m.start}-${m.end} · <span class="stage ${STAGES[m.stage].medal || ''}">${m.stage === 'group' ? 'Grup ' + m.group : STAGES[m.stage].label}</span>${m.field ? ' · ' + esc(m.field) : ''}</span>
     <span>${m.status === 'live' ? `<span class="badge live">En joc</span> <span class="clock" data-clock="${m.id}"></span>` : m.status === 'finished' ? '<span class="badge soft">Finalitzat</span>' : '<span class="badge soft">Pendent</span>'}</span></div>`;
   if (!ready) {
     return `<div class="card match">${head}<div class="teams"><div class="team tbd">${esc(v.homeTeam.name)}</div><div class="score pend">vs</div><div class="team r tbd">${esc(v.awayTeam.name)}</div></div></div>`;
@@ -149,10 +149,13 @@ function viewEdit() {
       <div><label>Data</label><input id="e_date" type="date" value="${esc(T.date)}"></div></div>
       <label>Lloc</label><input id="e_venue" type="text" value="${esc(T.venue)}">
     </div>
+    <h2>Estat del dia</h2>
+    <div class="card"><p class="hint" style="margin:0 0 10px">${T.closed ? 'Aquest dia es mostra com a <b>Finalitzat</b> a la web pública.' : 'Quan el dia s’ha acabat, marca’l com a finalitzat perquè surti així a la llista (tot i que no hi hagis posat tots els resultats).'}</p>
+      <button class="btn ${T.closed ? 'ghost' : 'accent'}" id="toggleClosed" style="width:100%">${T.closed ? 'Reobrir el dia' : '✓ Marcar el dia com a finalitzat'}</button></div>
     <h2>Equips</h2>
-    <div class="card grid2">${T.teams.map((x) => `<div><label>Grup ${x.group}</label><input data-team="${x.id}" type="text" value="${esc(x.name)}"></div>`).join('')}</div>
+    <div class="card grid2">${T.teams.map((x) => `<div><label>${T.format === 'league8' ? 'Equip' : 'Grup ' + x.group}</label><input data-team="${x.id}" type="text" value="${esc(x.name)}"></div>`).join('')}</div>
     <h2>Horaris</h2>
-    <div class="card">${T.matches.map((m) => `<div class="timegrid"><span>${m.stage === 'group' ? 'Grup ' + m.group + ' · ' + m.id.slice(1) : esc(STAGES[m.stage].label)}</span>
+    <div class="card">${T.matches.map((m) => `<div class="timegrid"><span>${m.stage === 'group' ? 'Grup ' + m.group + ' · ' + m.id.slice(1) : esc(m.short || STAGES[m.stage].label)}${m.field ? ' · ' + esc(m.field) : ''}</span>
       <input data-start="${m.id}" type="time" value="${m.start}"><input data-end="${m.id}" type="time" value="${m.end}"></div>`).join('')}</div>
     <button class="btn accent" id="save" style="width:100%;margin-top:6px">Desar canvis</button>
     <button class="btn danger" id="del" style="width:100%;margin-top:14px">Eliminar aquest dia</button>`;
@@ -160,12 +163,46 @@ function viewEdit() {
 
 const DEFAULT_A = ['Pescagols', 'Beicon Team', 'Los Pollos del KFC', 'Nottingam Pressió'];
 const DEFAULT_B = ['100% Futbol', 'Black Team', 'Nomos del Jardin', 'Tiki Taka F.C.'];
+const WINTER = [
+  { category: 'Benjamí', date: '2026-12-22', format: 'groups4',
+    groupA: ['BORUSSIA DONUT', 'ELS MINIONS', 'DRACS DEL GOL', 'SÚPER XUT'],
+    groupB: ["LES 4 PILOTES D'OR", 'SUPERXUTS', 'GEORGE EL MATADOR', 'STRANGER TEAM'],
+    groupC: ['F.C. ONE PIECE', 'EL PITJOR EQUIP DE LA HISTÒRIA', 'MAGIC TEAM', 'GOLMANÍACS'], groupD: [] },
+  { category: 'Aleví', date: '2026-12-23', format: 'groups4',
+    groupA: ['ORCOS FC', '4 FANTÀSTICS', 'ELS REIS DE LA PISTA', 'ELS CULERS'],
+    groupB: ['ESCORPINS DE NIT', 'TORECRAKS', 'EQUIP FC', 'Sporting de Santvi'],
+    groupC: ['ELS GUERRERS', 'DGUST', 'ELS FUTBOLISSIMS'], groupD: [] },
+  { category: 'Prebenjamí', date: '2026-12-28', format: 'league8', groupA: [], groupB: [], groupC: [], groupD: [] },
+];
+
+async function seedDays() {
+  if (!confirm('Crear els 3 dies nous (22, 23 i 28 de desembre)? Els que ja existeixin no es tocaran.')) return;
+  const made = []; const skipped = [];
+  for (const d of WINTER) {
+    try {
+      await api('/api/tournaments', {
+        method: 'POST',
+        body: { ...d, name: 'Growth Project 3x3', venue: '', startTime: '15:00', slotMinutes: 15, slug: `${d.date}-${d.category}` },
+      });
+      made.push(d.category);
+    } catch (e) { skipped.push(`${d.category}: ${e.message}`); }
+  }
+  await loadList();
+  if (!slug && list.length) slug = list[0].slug;
+  await loadT(); tab = 'control'; render();
+  toast(`Creats: ${made.join(', ') || 'cap'}${skipped.length ? ' · ' + skipped.join(' | ') : ''}`, !made.length);
+}
+
 function viewNew() {
   const base = T || {};
   return `<h1 style="font-size:22px">Crear un dia nou</h1>
-    <p class="sub">Genera tot el calendari (12 partits de grup + semifinals, 3r-4t lloc, finals i premis) amb els equips que posis. Cada dia és independent.</p>
+    <div class="card"><b>Desembre 2026</b>
+      <p class="hint" style="margin:6px 0 10px">Crea d’un sol cop els tres dies de l’Excel: Benjamí (22/12), Aleví (23/12) i Prebenjamí (28/12), amb equips, camps/pistes i calendari. Els equips que falten es poden reanomenar després a «Editar».</p>
+      <button class="btn accent" id="seed" style="width:100%">Crear els 3 dies de desembre</button></div>
+    <p class="sub">O crea’n un de manual. Genera tot el calendari amb els equips que posis. Cada dia és independent.</p>
     <form id="nf">
       <div class="card">
+        <label>Format</label><select name="format"><option value="groups2">2 grups de 4 · semifinals (com l’Infantil)</option><option value="groups4">4 grups de 4 · quarts de final · 2 camps</option><option value="league8">Lligueta de 8 equips · semifinals · 2 pistes</option></select>
         <label>Nom</label><input name="name" type="text" value="${esc(base.name || 'Growth Project 5x5')}" required>
         <div class="grid2"><div><label>Categoria</label><input name="category" type="text" value="${esc(base.category || 'Infantil')}"></div>
         <div><label>Data</label><input name="date" type="date" value="${list.length ? '' : '2026-12-08'}" required></div></div>
@@ -174,8 +211,10 @@ function viewNew() {
         <div><label>Minuts per partit</label><input name="slotMinutes" type="number" min="5" max="60" value="15"></div></div>
       </div>
       <div class="card">
-        <label>Grup A (4 equips, un per línia)</label><textarea name="groupA" required>${esc((list.length ? ['', '', '', ''] : DEFAULT_A).join('\n'))}</textarea>
-        <label>Grup B (4 equips, un per línia)</label><textarea name="groupB" required>${esc((list.length ? ['', '', '', ''] : DEFAULT_B).join('\n'))}</textarea>
+        <label>Grup A (un equip per línia; a la lligueta: els 8 equips)</label><textarea name="groupA">${esc((list.length ? [] : DEFAULT_A).join('\n'))}</textarea>
+        <label>Grup B</label><textarea name="groupB">${esc((list.length ? [] : DEFAULT_B).join('\n'))}</textarea>
+        <label>Grup C (només 4 grups)</label><textarea name="groupC"></textarea>
+        <label>Grup D (només 4 grups)</label><textarea name="groupD"></textarea>
       </div>
       <button class="btn accent" style="width:100%">Crear dia</button>
     </form>`;
@@ -239,6 +278,14 @@ $app.addEventListener('click', async (e) => {
   }
   if (b.id === 'save') return saveEdit();
   if (b.id === 'del') return del();
+  if (b.id === 'toggleClosed') {
+    try {
+      T = await api(`/api/tournaments/${encodeURIComponent(slug)}`, { method: 'PUT', body: { closed: !T.closed } });
+      await loadList(); render(); toast(T.closed ? 'Dia marcat com a finalitzat' : 'Dia reobert');
+    } catch (e) { toast(e.message, true); }
+    return;
+  }
+  if (b.id === 'seed') return seedDays();
 });
 
 async function saveEdit() {
@@ -276,7 +323,7 @@ $app.addEventListener('submit', async (e) => {
   try {
     const t = await api('/api/tournaments', {
       method: 'POST',
-      body: { ...f, groupA: lines(f.groupA), groupB: lines(f.groupB), slug: `${f.date}-${f.category || f.name}` },
+      body: { ...f, groupA: lines(f.groupA), groupB: lines(f.groupB), groupC: lines(f.groupC || ''), groupD: lines(f.groupD || ''), slug: `${f.date}-${f.category || f.name}` },
     });
     slug = t.slug; await loadList(); await loadT(); tab = 'control'; render(); toast('Dia creat');
   } catch (err) { toast(err.message, true); }

@@ -257,3 +257,5 @@ html.splash #splash { position: fixed; inset: 0; z-index: 100; background: #0a0a
 @keyframes sBar { to { transform: scaleX(1); } }
 @keyframes splashOut { to { transform: translateY(-100%); visibility: hidden; } }
 html.splash .reveal { animation-delay: calc(1.75s + var(--i, 0) * 45ms); }
+
+.mc .fld{margin-top:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#8a8a8a)}

@@ -75,3 +75,41 @@ test('cronòmetre', () => {
   assert.equal(m.status, 'finished');
   assert.ok(applyAction(t.matches[20], { action: 'start' }));
 });
+
+test('format groups4: 24 de grup en 12 franges x 2 camps, quarts, semis, finals', () => {
+  const t = buildTournament({ slug: 'b', name: 'B', date: '2026-12-22', format: 'groups4', startTime: '15:00', slotMinutes: 15,
+    groupNames: { A: ['a1', 'a2', 'a3', 'a4'], B: ['b1', 'b2', 'b3', 'b4'], C: ['c1', 'c2', 'c3', 'c4'], D: [] } });
+  assert.equal(t.teams.length, 16);
+  assert.equal(t.matches.filter((m) => m.stage === 'group').length, 24);
+  const qf = t.matches.filter((m) => m.stage.endsWith('-qf'));
+  assert.equal(qf.length, 8);
+  assert.equal(qf[0].start, '18:00');
+  assert.equal(qf[0].field, 'Camp Ferreteria Tió');
+  assert.equal(qf[1].field, 'Camp Subministres Industrials Lloriana');
+  const last = t.matches[t.matches.length - 1];
+  assert.equal(last.stage, 'awards');
+  assert.equal(last.start, '20:00');
+  assert.equal(matchView(t, qf[0]).homeTeam.name, '1r grup A');
+  assert.equal(t.teams.find((x) => x.id === 'd1').name, 'Equip D1');
+  // cap equip juga dos partits alhora
+  for (const m of t.matches.filter((x) => x.stage === 'group')) {
+    const same = t.matches.filter((x) => x.stage === 'group' && x.start === m.start && x.id !== m.id);
+    for (const o of same) assert.notEqual(o.group, m.group);
+  }
+});
+
+test('format league8: 28 partits en 14 franges, semis 1v4 2v3 / 5v8 6v7, premis 19:30', () => {
+  const t = buildTournament({ slug: 'p', name: 'P', date: '2026-12-28', format: 'league8', groupNames: { A: [] } });
+  assert.equal(t.matches.filter((m) => m.stage === 'group').length, 28);
+  const sf = t.matches.filter((m) => m.stage.endsWith('-semi'));
+  assert.equal(sf[0].start, '18:30');
+  assert.equal(matchView(t, sf[0]).homeTeam.name, '1r classificat');
+  assert.equal(matchView(t, sf[0]).awayTeam.name, '4t classificat');
+  assert.equal(matchView(t, sf[3]).awayTeam.name, '7è classificat');
+  assert.equal(t.matches.at(-1).start, '19:30');
+  // en una mateixa franja no es repeteix cap equip
+  const by = {};
+  for (const m of t.matches.filter((x) => x.stage === 'group')) (by[m.start] ||= []).push(m.home.team, m.away.team);
+  for (const v of Object.values(by)) assert.equal(new Set(v).size, v.length);
+  assert.equal(new Set(t.matches.filter((x) => x.stage === 'group').map((m) => [m.home.team, m.away.team].sort().join())).size, 28);
+});
