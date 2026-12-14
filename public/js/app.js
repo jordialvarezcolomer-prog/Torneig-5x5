@@ -403,6 +403,7 @@ function detectGoals(next) {
 }
 function showGoal(who, line) {
   if (navigator.vibrate) navigator.vibrate(120);
+  window.gpConfetti?.(innerWidth / 2, 110, 70);
   const el = document.createElement('div');
   el.className = 'goal';
   el.innerHTML = `<div class="g">GOL</div><div><b>${esc(who)}</b><small>${esc(line)}</small></div>`;
