@@ -1,7 +1,11 @@
 import { STAGES, groupsOf, standings, matchView, elapsedMs, formatClock, winnerLoser } from './core.mjs';
 
 // L'animació d'entrada només ha d'endarrerir les targetes la primera vegada; si la classe es queda, en canviar de pestanya el contingut triga ~2 s a sortir.
-if (document.documentElement.classList.contains('splash')) setTimeout(() => document.documentElement.classList.remove('splash'), 2900);
+if (document.documentElement.classList.contains('splash')) {
+  const endSplash = () => document.documentElement.classList.remove('splash');
+  setTimeout(endSplash, 4000);
+  document.getElementById('splash')?.addEventListener('click', endSplash); // toc per saltar-la
+}
 
 const $app = document.getElementById('app');
 const $head = document.getElementById('head');
