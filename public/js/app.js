@@ -26,27 +26,28 @@ function startSpons() {
   if (sponsLoop) return;
   sponsLoop = true;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lastSet = null; let pos = 0; let resync = true; let last = 0; let pausedUntil = 0; let drag = null;
+  let lastSet = 0; let pos = 0; let resync = true; let last = 0; let pausedUntil = 0; let drag = null;
   const el = () => document.querySelector('.spons-roll');
   const half = (r) => r.scrollWidth / 2;
   const hold = (ms = 2500) => { pausedUntil = performance.now() + ms; resync = true; };
-  document.addEventListener('pointerdown', (e) => {
-    const r = e.target.closest?.('.spons-roll');
+  const inBand = (e) => e.target?.closest?.('.spons-roll');
+  // Qualsevol toc o gest a sobre de la cinta la pausa; en deixar-la, torna a avançar sola des d'on és.
+  for (const ev of ['touchstart', 'pointerdown']) document.addEventListener(ev, (e) => {
+    const r = inBand(e);
     if (!r) return;
     hold(4000);
-    if (e.pointerType === 'mouse') { drag = { x: e.clientX, left: r.scrollLeft }; r.classList.add('grab'); }
-  });
+    if (ev === 'pointerdown' && e.pointerType === 'mouse') { drag = { x: e.clientX, left: r.scrollLeft }; r.classList.add('grab'); }
+  }, { passive: true });
   document.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const r = el();
     if (r) { r.scrollLeft = drag.left - (e.clientX - drag.x); hold(4000); }
   });
   const end = () => { drag = null; el()?.classList.remove('grab'); hold(); };
-  document.addEventListener('pointerup', end);
-  document.addEventListener('pointercancel', end);
+  for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) document.addEventListener(ev, end, { passive: true });
   // Gest de dos dits al trackpad (o Maj + roda): si té component horitzontal, mou la cinta encara que sigui una mica en diagonal.
   document.addEventListener('wheel', (e) => {
-    const r = e.target.closest?.('.spons-roll');
+    const r = inBand(e);
     if (!r) return;
     const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
     const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
@@ -55,22 +56,23 @@ function startSpons() {
     hold(3000);
     r.scrollLeft += dx * (e.deltaMode === 1 ? 32 : 1);
   }, { passive: false });
+  // Un scroll que no hem fet nosaltres (dit, inèrcia, teclat…) també la pausa. També fa el bucle sense fi.
   document.addEventListener('scroll', (e) => {
     const r = e.target?.classList?.contains('spons-roll') ? e.target : null;
     if (!r) return;
     const h = half(r);
     if (r.scrollLeft >= h) r.scrollLeft -= h; else if (r.scrollLeft <= 0) r.scrollLeft += h;
-    if (performance.now() <= pausedUntil) pos = r.scrollLeft;
+    if (Math.abs(r.scrollLeft - lastSet) > 3 && !(Math.abs(r.scrollLeft - lastSet) > h - 3)) hold();
   }, true);
   const tick = (t) => {
     const r = el();
-    if (r && lastSet !== null && Math.abs(r.scrollLeft - lastSet) > 2 && !drag) { hold(); lastSet = null; } // l'usuari l'ha mogut (roda, trackpad, tàctil…)
     if (r && !reduce && !document.hidden && t > pausedUntil && !drag) {
-      const dt = Math.min(64, t - (last || t));
       if (resync) { pos = r.scrollLeft; resync = false; }
-      pos += dt * 0.045; // px per ms (acumulat en decimals perquè scrollLeft es pot arrodonir)
+      pos += Math.min(64, t - (last || t)) * 0.045; // px per ms (acumulat en decimals perquè scrollLeft es pot arrodonir)
       if (pos >= half(r)) pos -= half(r);
       r.scrollLeft = pos;
+      lastSet = r.scrollLeft;
+    } else if (r) {
       lastSet = r.scrollLeft;
     }
     last = t;
