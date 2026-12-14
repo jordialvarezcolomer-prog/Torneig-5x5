@@ -20,6 +20,55 @@ const SPONSORS = [
 const FIELD_LOGO = { 'Camp Ferreteria Tió': 'ferreteria-tio', 'Camp Subministres Industrials Lloriana': 'lloriana' };
 const sponsorImg = (k, n) => `<img src="/img/sp/${k}.png" alt="${esc(n)}" loading="lazy" decoding="async">`;
 
+/* La cinta va sola, però es pot arrossegar amb el dit/ratolí o desplaçar amb el trackpad; reprèn l'autoplay en deixar-la. */
+let sponsLoop = false;
+function startSpons() {
+  if (sponsLoop) return;
+  sponsLoop = true;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lastSet = null; let pos = 0; let resync = true; let last = 0; let pausedUntil = 0; let drag = null;
+  const el = () => document.querySelector('.spons-roll');
+  const half = (r) => r.scrollWidth / 2;
+  const hold = (ms = 2500) => { pausedUntil = performance.now() + ms; resync = true; };
+  document.addEventListener('pointerdown', (e) => {
+    const r = e.target.closest?.('.spons-roll');
+    if (!r) return;
+    hold(4000);
+    if (e.pointerType === 'mouse') { drag = { x: e.clientX, left: r.scrollLeft }; r.classList.add('grab'); }
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const r = el();
+    if (r) { r.scrollLeft = drag.left - (e.clientX - drag.x); hold(4000); }
+  });
+  const end = () => { drag = null; el()?.classList.remove('grab'); hold(); };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('wheel', (e) => { if (e.target.closest?.('.spons-roll') && Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(); }, { passive: true });
+  document.addEventListener('scroll', (e) => {
+    const r = e.target?.classList?.contains('spons-roll') ? e.target : null;
+    if (!r) return;
+    const h = half(r);
+    if (r.scrollLeft >= h) r.scrollLeft -= h; else if (r.scrollLeft <= 0) r.scrollLeft += h;
+    if (performance.now() <= pausedUntil) pos = r.scrollLeft;
+  }, true);
+  const tick = (t) => {
+    const r = el();
+    if (r && lastSet !== null && Math.abs(r.scrollLeft - lastSet) > 2 && !drag) { hold(); lastSet = null; } // l'usuari l'ha mogut (roda, trackpad, tàctil…)
+    if (r && !reduce && !document.hidden && t > pausedUntil && !drag) {
+      const dt = Math.min(64, t - (last || t));
+      if (resync) { pos = r.scrollLeft; resync = false; }
+      pos += dt * 0.045; // px per ms (acumulat en decimals perquè scrollLeft es pot arrodonir)
+      if (pos >= half(r)) pos -= half(r);
+      r.scrollLeft = pos;
+      lastSet = r.scrollLeft;
+    }
+    last = t;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 function sponsorBand() {
   const items = SPONSORS.map(([n, k]) => `<li title="${esc(n)}">${sponsorImg(k, n)}</li>`).join('');
   return `<section class="spons" aria-label="Patrocinadors"><h2 class="sec">Amb el suport de</h2>
@@ -115,7 +164,7 @@ async function showList() {
       const html =
         sponsorBand() + (upcoming.length ? '<h2 class="sec">Propers dies</h2>' + upcoming.map(ticket).join('') : '') +
         (done.length ? '<h2 class="sec">Ja s’ha jugat</h2>' + done.map(ticket).join('') : '');
-      if (html.replace(/ reveal/g, '') !== lastHtml) { $app.innerHTML = html; lastHtml = html.replace(/ reveal/g, ''); }
+      if (html.replace(/ reveal/g, '') !== lastHtml) { $app.innerHTML = html; lastHtml = html.replace(/ reveal/g, ''); startSpons(); }
       first = false;
     } catch {
       if (first) $app.innerHTML = '<p class="empty">No s’ha pogut carregar.<br>Comprova la connexió i torna-ho a provar.</p>';

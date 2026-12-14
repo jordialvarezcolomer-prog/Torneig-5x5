@@ -274,13 +274,16 @@ html.splash .reveal { animation-delay: calc(1.75s + var(--i, 0) * 45ms); }
 
 /* patrocinadors */
 .spons { margin: 4px 0 10px; }
-.spons-roll { overflow: hidden; margin: 0 -20px; padding: 6px 0 14px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
-.spons-track { display: flex; align-items: center; gap: 14px; width: max-content; margin: 0; padding: 0 7px; list-style: none; animation: spons 28s linear infinite; }
-.spons-roll:hover .spons-track, .spons-roll:active .spons-track { animation-play-state: paused; }
+.spons-roll { overflow: hidden; margin: 0 -20px; padding: 6px 0 14px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.spons-track { display: flex; align-items: center; gap: 14px; width: max-content; margin: 0; padding: 0 7px; list-style: none;  }
 .spons-track li { flex: none; height: 74px; min-width: 120px; max-width: 190px; padding: 12px 18px; background: #fff; border: 1px solid var(--line); border-radius: 18px; display: flex; align-items: center; justify-content: center; }
 .spons-track img { max-height: 100%; max-width: 100%; width: auto; height: auto; object-fit: contain; mix-blend-mode: multiply; opacity: 1; }
 @keyframes spons { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .spons-track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; } .spons-track li[aria-hidden], .spons-track img[aria-hidden] { display: none; } .spons-roll { margin: 0; -webkit-mask-image: none; mask-image: none; } }
+@media (prefers-reduced-motion: reduce) { .spons-track { width: max-content; } }
 .mc .fld { display: flex; align-items: center; gap: 8px; }
 .fld-logo { display: inline-flex; align-items: center; height: 32px; padding: 2px 6px; background: #fff; border: 1px solid var(--line); border-radius: 7px; }
 .fld-logo img { height: 100%; width: auto; max-width: 96px; object-fit: contain; mix-blend-mode: multiply; }
+
+.spons-roll::-webkit-scrollbar { display: none; }
+.spons-roll.grab { cursor: grabbing; user-select: none; }
+.spons-roll img { -webkit-user-drag: none; user-select: none; }
