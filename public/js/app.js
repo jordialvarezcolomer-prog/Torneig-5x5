@@ -307,7 +307,7 @@ function viewMatches() {
       const opp = mine.homeTeam.id === fav ? mine.awayTeam : mine.homeTeam;
       txt = mine.status === 'live' ? `Juga ara contra ${esc(opp.name)}` : `Proper partit a les ${mine.start} contra ${esc(opp.name)}`;
     }
-    followBox = `<div class="follow"><div><b>${esc(name)}</b><span>${txt}</span></div><button class="x" data-team="" aria-label="Deixar de seguir">✕</button></div>`;
+    followBox = `<div class="follow"><div><b>${esc(name)}</b><span>${txt}</span></div><button class="x" data-team="" aria-label="Deixar de seguir">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>`;
   }
 
   const groups = list.filter((m) => m.stage === 'group');
