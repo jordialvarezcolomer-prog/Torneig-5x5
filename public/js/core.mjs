@@ -362,7 +362,13 @@ export function applyAction(m, body, now = Date.now()) {
 }
 
 export function summary(t) {
+  const champ = (k) => {
+    const f = t.matches.find((m) => m.stage === `${k}-final`);
+    const wl = f && winnerLoser(t, f);
+    return wl ? wl.winner.name : null;
+  };
   return {
+    champions: { gold: champ('gold'), silver: champ('silver') },
     slug: t.slug,
     name: t.name,
     category: t.category,

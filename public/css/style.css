@@ -259,3 +259,15 @@ html.splash #splash { position: fixed; inset: 0; z-index: 100; background: #0a0a
 html.splash .reveal { animation-delay: calc(1.75s + var(--i, 0) * 45ms); }
 
 .mc .fld{margin-top:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#8a8a8a)}
+
+/* dies ja jugats: tiquet "perforat" amb segell */
+.ticket.done { background: transparent; color: var(--ink); border: 1.5px dashed rgba(10,10,10,.35); }
+.ticket.done .d { background: var(--ink); color: #fff; }
+.ticket.done .i small { color: var(--mute); }
+.ticket.done .i b { text-decoration: none; }
+.ticket .won { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; font-weight: 600; }
+.ticket .won span { display: inline-flex; align-items: center; gap: 6px; }
+.ticket .stamp { align-self: center; margin-right: 16px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; transform: rotate(-9deg); text-align: center; line-height: 1; opacity: .85; }
+.ticket .stamp span { display: block; font: 900 20px/1 var(--display); letter-spacing: -.03em; text-transform: uppercase; }
+.ticket .stamp small { display: block; margin-top: 3px; font: 800 8px/1 var(--display); letter-spacing: .18em; text-transform: uppercase; }
+.ticket.done:hover .stamp { transform: rotate(-4deg) scale(1.06); transition: transform .25s var(--ease); }

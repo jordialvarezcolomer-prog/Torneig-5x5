@@ -74,23 +74,29 @@ async function showList() {
         return;
       }
       const today = todayStr();
-      const sorted = [...tournaments].sort((a, b) => (b.date === today) - (a.date === today) || a.date.localeCompare(b.date));
+      const byDate = (x, y) => (y.date === today) - (x.date === today) || x.date.localeCompare(y.date);
+      const upcoming = tournaments.filter((t) => t.live || !t.finished).sort(byDate);
+      const done = tournaments.filter((t) => !t.live && t.finished).sort((x, y) => y.date.localeCompare(x.date));
+      let k = 0;
+      const ticket = (t) => {
+        const d = new Date(`${t.date}T12:00:00`);
+        const fin = !t.live && t.finished;
+        const pill = t.live
+          ? '<span class="pill inv live"><i class="dot"></i>En directe</span>'
+          : t.date === today ? '<span class="pill inv">Avui</span>' : '';
+        const c = t.champions || {};
+        const trophy = fin && (c.gold || c.silver)
+          ? `<div class="won">${c.gold ? `<span><i class="medal gold"></i>${esc(c.gold)}</span>` : ''}${c.silver ? `<span><i class="medal silver"></i>${esc(c.silver)}</span>` : ''}</div>`
+          : '';
+        return `<a class="ticket ${fin ? 'done' : ''} ${first ? 'reveal' : ''}" style="--i:${k++}" href="/?t=${encodeURIComponent(t.slug)}">
+          <div class="d"><b>${d.getDate()}</b><span>${d.toLocaleDateString('ca-ES', { month: 'short' }).replace('.', '')}</span></div>
+          <div class="i">${pill ? `<div>${pill}</div>` : ''}<b>${esc(t.category || t.name)}</b><small>${esc(fmtDate(t.date))}</small>${t.venue ? `<small>${esc(t.venue)}</small>` : ''}${trophy}</div>
+          ${fin ? '<div class="stamp"><span>Fet</span><small>Finalitzat</small></div>' : `<div class="go">${ICON.arrow}</div>`}
+        </a>`;
+      };
       $app.innerHTML =
-        '<h2 class="sec">Tria el dia</h2>' +
-        sorted
-          .map((t, i) => {
-            const d = new Date(`${t.date}T12:00:00`);
-            const pill = t.live
-              ? '<span class="pill inv live"><i class="dot"></i>En directe</span>'
-              : t.date === today ? '<span class="pill inv">Avui</span>' : t.finished ? '<span class="pill line">Finalitzat</span>' : '';
-            const tag = pill ? `<div>${pill}</div>` : '';
-            return `<a class="ticket ${first ? 'reveal' : ''}" style="--i:${i}" href="/?t=${encodeURIComponent(t.slug)}">
-              <div class="d"><b>${d.getDate()}</b><span>${d.toLocaleDateString('ca-ES', { month: 'short' }).replace('.', '')}</span></div>
-              <div class="i">${tag}<b>${esc(t.category || t.name)}</b><small>${esc(fmtDate(t.date))}</small>${t.venue ? `<small>${esc(t.venue)}</small>` : ''}</div>
-              <div class="go">${ICON.arrow}</div>
-            </a>`;
-          })
-          .join('');
+        (upcoming.length ? '<h2 class="sec">Propers dies</h2>' + upcoming.map(ticket).join('') : '') +
+        (done.length ? '<h2 class="sec">Ja s’ha jugat</h2>' + done.map(ticket).join('') : '');
       first = false;
     } catch {
       if (first) $app.innerHTML = '<p class="empty">No s’ha pogut carregar.<br>Comprova la connexió i torna-ho a provar.</p>';
