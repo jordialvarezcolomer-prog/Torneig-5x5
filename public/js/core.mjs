@@ -376,6 +376,8 @@ export function summary(t) {
     venue: t.venue,
     live: t.matches.some((m) => m.status === 'live'),
     format: t.format || 'groups2',
+    // "Pròximament": marcat a mà o, si no, quan tots els equips encara són provisionals (Equip 1, Equip A2…)
+    soon: t.soon !== undefined ? !!t.soon : t.teams.length > 0 && t.teams.every((x) => /^Equip [A-D]?\d+$/.test(x.name)),
     finished: !!t.closed || t.matches.filter((m) => m.stage !== 'awards').every((m) => m.status === 'finished'),
   };
 }

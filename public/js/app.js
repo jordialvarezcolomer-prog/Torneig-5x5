@@ -79,6 +79,37 @@ function startSpons() {
   requestAnimationFrame(tick);
 }
 
+/* mini menú flotant per tornar a l'inici i saltar a altres dies */
+function minimenu() {
+  if (document.getElementById('mm')) return;
+  const el = document.createElement('div');
+  el.id = 'mm';
+  el.innerHTML = `<div class="mm-sheet" role="menu" hidden>
+      <a class="mm-item home" href="/" role="menuitem">${svg('<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>')}<span>Inici<small>Tots els dies</small></span></a>
+      <div class="mm-days" id="mmDays"></div>
+      <button class="mm-item" id="mmShare" role="menuitem">${svg('<path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>')}<span>Compartir<small>Envia l’enllaç d’aquest dia</small></span></button>
+      <button class="mm-item" id="mmTop" role="menuitem">${svg('<path d="M12 19V5M6 11l6-6 6 6"/>')}<span>A dalt de tot</span></button>
+    </div>
+    <button class="mm-fab" aria-label="Menú" aria-expanded="false"><i></i><i></i><i></i></button>`;
+  document.body.appendChild(el);
+  const sheet = el.querySelector('.mm-sheet');
+  const fab = el.querySelector('.mm-fab');
+  const set = (open) => { sheet.hidden = !open; el.classList.toggle('open', open); fab.setAttribute('aria-expanded', open); };
+  fab.addEventListener('click', () => { set(sheet.hidden); navigator.vibrate?.(8); });
+  document.addEventListener('click', (e) => { if (!el.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  el.querySelector('#mmTop').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); set(false); });
+  el.querySelector('#mmShare').addEventListener('click', () => { document.getElementById('share')?.click(); set(false); });
+  getJson('/api/tournaments').then(({ tournaments }) => {
+    const others = tournaments.filter((t) => t.slug !== slug).sort((a, b) => a.date.localeCompare(b.date));
+    el.querySelector('#mmDays').innerHTML = others.map((t) => {
+      const d = new Date(`${t.date}T12:00:00`);
+      const lab = `<b>${d.getDate()}</b><span>${esc(t.category || t.name)}<small>${t.soon ? 'Pròximament' : t.live ? 'En directe' : t.finished ? 'Finalitzat' : esc(fmtDate(t.date))}</small></span>`;
+      return t.soon ? `<div class="mm-item day off">${lab}</div>` : `<a class="mm-item day" href="/?t=${encodeURIComponent(t.slug)}" role="menuitem">${lab}</a>`;
+    }).join('');
+  }).catch(() => {});
+}
+
 function sponsorBand() {
   const items = SPONSORS.map(([n, k]) => `<li title="${esc(n)}">${sponsorImg(k, n)}</li>`).join('');
   return `<section class="spons" aria-label="Patrocinadors"><h2 class="sec">Amb el suport de</h2>
@@ -158,6 +189,13 @@ async function showList() {
       const ticket = (t) => {
         const d = new Date(`${t.date}T12:00:00`);
         const fin = !t.live && t.finished;
+        if (t.soon && !t.live && !fin) {
+          return `<div class="ticket soon ${first ? 'reveal' : ''}" style="--i:${k++}" aria-disabled="true">
+            <div class="d"><b>${d.getDate()}</b><span>${d.toLocaleDateString('ca-ES', { month: 'short' }).replace('.', '')}</span></div>
+            <div class="i"><div><span class="pill inv">Pròximament</span></div><b>${esc(t.category || t.name)}</b><small>${esc(fmtDate(t.date))}</small><small>Aviat hi trobaràs equips, partits i classificació</small></div>
+            <div class="go soon-ic">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')}</div>
+          </div>`;
+        }
         const pill = t.live
           ? '<span class="pill inv live"><i class="dot"></i>En directe</span>'
           : t.date === today ? '<span class="pill inv">Avui</span>' : '';
@@ -456,5 +494,5 @@ async function showTournament() {
 }
 
 setShare();
-if (slug) showTournament();
+if (slug) { showTournament(); minimenu(); }
 else showList();

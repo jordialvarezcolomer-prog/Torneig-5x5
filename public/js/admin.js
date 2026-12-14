@@ -140,6 +140,7 @@ function viewControl() {
     <p class="hint">Els canvis es veuen al mòbil de tothom en pocs segons. <a href="/?t=${encodeURIComponent(slug)}" target="_blank">Veure la web pública</a></p>`;
 }
 
+const soonNow = () => (T.soon !== undefined ? !!T.soon : T.teams.length > 0 && T.teams.every((x) => /^Equip [A-D]?\d+$/.test(x.name)));
 function viewEdit() {
   return `${picker()}
     <h2>Dades del dia</h2>
@@ -152,6 +153,8 @@ function viewEdit() {
     <h2>Estat del dia</h2>
     <div class="card"><p class="hint" style="margin:0 0 10px">${T.closed ? 'Aquest dia es mostra com a <b>Finalitzat</b> a la web pública.' : 'Quan el dia s’ha acabat, marca’l com a finalitzat perquè surti així a la llista (tot i que no hi hagis posat tots els resultats).'}</p>
       <button class="btn ${T.closed ? 'ghost' : 'accent'}" id="toggleClosed" style="width:100%">${T.closed ? 'Reobrir el dia' : '✓ Marcar el dia com a finalitzat'}</button></div>
+    <div class="card" style="margin-top:10px"><p class="hint" style="margin:0 0 10px">${soonNow() ? 'Ara es mostra com a <b>Pròximament</b> a la llista (no es pot obrir).' : 'Pots mostrar aquest dia com a <b>Pròximament</b> a la llista, sense que es pugui obrir, fins que tingui els equips.'}${T.soon === undefined ? ' Es detecta sol mentre els equips són provisionals ("Equip 1…").' : ''}</p>
+      <button class="btn ghost" id="toggleSoon" style="width:100%">${soonNow() ? 'Treure el «Pròximament» i publicar' : 'Marcar com a «Pròximament»'}</button></div>
     <h2>Equips</h2>
     <div class="card grid2">${T.teams.map((x) => `<div><label>${T.format === 'league8' ? 'Equip' : 'Grup ' + x.group}</label><input data-team="${x.id}" type="text" value="${esc(x.name)}"></div>`).join('')}</div>
     <h2>Horaris</h2>
@@ -182,7 +185,7 @@ async function seedDays() {
     try {
       await api('/api/tournaments', {
         method: 'POST',
-        body: { ...d, name: 'Growth Project 3x3', venue: 'Pavelló esportiu de Sant Vicenç de Torelló', startTime: '15:00', slotMinutes: 15, slug: `${d.date}-${d.category}` },
+        body: { ...d, soon: d.format === 'league8', name: 'Growth Project 3x3', venue: 'Pavelló esportiu de Sant Vicenç de Torelló', startTime: '15:00', slotMinutes: 15, slug: `${d.date}-${d.category}` },
       });
       made.push(d.category);
     } catch (e) { skipped.push(`${d.category}: ${e.message}`); }
@@ -282,6 +285,13 @@ $app.addEventListener('click', async (e) => {
     try {
       T = await api(`/api/tournaments/${encodeURIComponent(slug)}`, { method: 'PUT', body: { closed: !T.closed } });
       await loadList(); render(); toast(T.closed ? 'Dia marcat com a finalitzat' : 'Dia reobert');
+    } catch (e) { toast(e.message, true); }
+    return;
+  }
+  if (b.id === 'toggleSoon') {
+    try {
+      T = await api(`/api/tournaments/${encodeURIComponent(slug)}`, { method: 'PUT', body: { soon: !soonNow() } });
+      await loadList(); render(); toast(soonNow() ? 'Ara surt com a Pròximament' : 'Dia publicat');
     } catch (e) { toast(e.message, true); }
     return;
   }
