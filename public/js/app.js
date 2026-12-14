@@ -39,6 +39,8 @@ let T = null;
 let tab = 'matches';
 let medal = 'gold';
 let animate = true;
+let fFld = ''; // filtre per camp
+let fGrp = ''; // filtre per grup ('A', 'B'… o 'ko')
 let fav = slug ? localStorage.getItem(`gp_fav_${slug}`) || '' : '';
 let prev = null; // marcadors anteriors per detectar gols
 const bumps = new Set();
@@ -177,11 +179,21 @@ function champions(only) {
 }
 
 function viewMatches() {
-  const views = T.matches.map((m) => matchView(T, m));
+  const all = T.matches.map((m) => matchView(T, m));
+  const fields = [...new Set(T.matches.map((m) => m.field).filter(Boolean))];
+  const grps = groupsOf(T).filter((g) => T.teams.some((x) => x.group === g));
+  const hasKo = T.matches.some((m) => STAGES[m.stage].ko);
+  if (fFld && !fields.includes(fFld)) fFld = '';
+  if (fGrp && fGrp !== 'ko' && !grps.includes(fGrp)) fGrp = '';
+  const views = all.filter((m) => (!fFld || m.field === fFld) && (!fGrp || (fGrp === 'ko' ? STAGES[m.stage].ko : m.stage === 'group' && m.group === fGrp)));
+  const grpLabel = (g) => (T.format === 'league8' ? 'Fase de grups' : `Grup ${g}`);
+  const chipRow = (attr, cur, opts) => `<div class="chipbar">${[['', 'Tots'], ...opts].map(([v, l]) => `<button class="cb ${cur === v ? 'on' : ''}" ${attr}="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
+  const filters = (fields.length > 1 ? `<h2 class="sec">Camp</h2>${chipRow('data-ff', fFld, fields.map((f) => [f, f.replace(/^Camp (Subministres Industrials )?/, '')]))}` : '') +
+    (grps.length + (hasKo ? 1 : 0) > 1 ? `<h2 class="sec">Grup</h2>${chipRow('data-fg', fGrp, [...grps.map((g) => [g, grpLabel(g)]), ...(hasKo ? [['ko', 'Eliminatòries']] : [])])}` : '');
   const live = views.filter((m) => m.status === 'live');
   const next = views.find((m) => m.status === 'pending' && m.stage !== 'awards');
   const involves = (m) => m.homeTeam?.id === fav || m.awayTeam?.id === fav;
-  const list = fav ? views.filter(involves) : views;
+  const list = (fav ? views.filter(involves) : views).filter((m) => m.stage !== 'awards' || (!fFld && !fGrp));
 
   const chips = [`<button class="cb ${fav ? '' : 'on'}" data-team="">Tots</button>`]
     .concat(T.teams.map((x) => `<button class="cb ${x.id === fav ? 'on' : ''}" data-pick="${x.id}">${esc(x.name)}</button>`))
@@ -206,10 +218,11 @@ function viewMatches() {
 
   return `${champions()}
     ${live.length ? `<h2 class="sec">Ara mateix</h2>${live.map((m) => card(m, n++)).join('')}` : next ? `<h2 class="sec">Següent partit</h2>${card(next, n++)}` : ''}
+    ${filters}
     <h2 class="sec">Segueix el teu equip</h2>
     <div class="chipbar">${chips}</div>${followBox}
     ${section('Fase de grups', groups)}${section('Eliminatòries', ko)}
-    ${list.length ? '' : '<p class="empty">Cap partit encara.</p>'}`;
+    ${list.length ? '' : '<p class="empty">Cap partit amb aquest filtre.</p>'}`;
 }
 
 function tableHtml(g, idx) {
@@ -285,6 +298,10 @@ function setFav(id) {
 }
 
 $app.addEventListener('click', (e) => {
+  const ff = e.target.closest('[data-ff]');
+  if (ff) { fFld = ff.dataset.ff; animate = false; render(); return; }
+  const fg = e.target.closest('[data-fg]');
+  if (fg) { fGrp = fg.dataset.fg; animate = false; render(); return; }
   const p = e.target.closest('[data-pick]');
   if (p) return setFav(p.dataset.pick === fav ? '' : p.dataset.pick);
   const t = e.target.closest('[data-team]');
