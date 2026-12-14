@@ -182,7 +182,7 @@ async function seedDays() {
     try {
       await api('/api/tournaments', {
         method: 'POST',
-        body: { ...d, name: 'Growth Project 3x3', venue: '', startTime: '15:00', slotMinutes: 15, slug: `${d.date}-${d.category}` },
+        body: { ...d, name: 'Growth Project 3x3', venue: 'Pavelló esportiu de Sant Vicenç de Torelló', startTime: '15:00', slotMinutes: 15, slug: `${d.date}-${d.category}` },
       });
       made.push(d.category);
     } catch (e) { skipped.push(`${d.category}: ${e.message}`); }
@@ -203,7 +203,7 @@ function viewNew() {
     <form id="nf">
       <div class="card">
         <label>Format</label><select name="format"><option value="groups2">2 grups de 4 · semifinals (com l’Infantil)</option><option value="groups4">4 grups de 4 · quarts de final · 2 camps</option><option value="league8">Lligueta de 8 equips · semifinals · 2 pistes</option></select>
-        <label>Nom</label><input name="name" type="text" value="${esc(base.name || 'Growth Project 5x5')}" required>
+        <label>Nom</label><input name="name" type="text" value="${esc(base.name || 'Growth Project')}" required>
         <div class="grid2"><div><label>Categoria</label><input name="category" type="text" value="${esc(base.category || 'Infantil')}"></div>
         <div><label>Data</label><input name="date" type="date" value="${list.length ? '' : '2026-12-08'}" required></div></div>
         <label>Lloc</label><input name="venue" type="text" value="${esc(base.venue || 'Pavelló de Sant Vicenç de Torelló')}">

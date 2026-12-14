@@ -51,7 +51,7 @@ function setTicker(text) {
 
 function setShare() {
   document.getElementById('share').onclick = async () => {
-    const data = { title: 'Growth Project 5x5', text: 'Resultats i classificació en directe', url: location.href };
+    const data = { title: 'Growth Project', text: 'Resultats i classificació en directe', url: location.href };
     try {
       if (navigator.share) await navigator.share(data);
       else { await navigator.clipboard.writeText(location.href); toast('Enllaç copiat'); }
@@ -62,7 +62,7 @@ function setShare() {
 /* ================= llista de dies ================= */
 async function showList() {
   $tabs.hidden = true;
-  $head.innerHTML = `<h1><span>Growth</span><span>Project</span><span class="o">5x5</span></h1><p class="sub">Resultats i classificació en directe. Tria el dia.</p>`;
+  $head.innerHTML = `<h1><span>Growth</span><span class="o">Project</span></h1><p class="sub">Resultats i classificació en directe. Tria el dia.</p>`;
   setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata');
   $app.innerHTML = '<div class="skel"></div><div class="skel"></div>';
   let first = true;
@@ -206,7 +206,7 @@ function tableHtml(g, idx) {
 
 function viewTable() {
   const nxt = T.format === 'groups4' ? 'quarts' : 'semifinals';
-  return `<h2 class="sec">Classificació</h2>${groupsOf(T).map((g, i) => tableHtml(g, i)).join('')}
+  return `<h2 class="sec">Classificació</h2>${groupsOf(T).filter((g) => T.teams.some((x) => x.group === g)).map((g, i) => tableHtml(g, i)).join('')}
     <div class="legend"><span><i></i>Passen a ${nxt} d’Or</span><span><i class="s"></i>Passen a ${nxt} de Plata</span></div>
     <p class="hint">Toca un equip per veure només els seus partits.<br>Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</p>`;
 }

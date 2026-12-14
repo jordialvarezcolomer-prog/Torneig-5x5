@@ -48,11 +48,12 @@ const ORD = { 1: '1r', 2: '2n', 3: '3r', 4: '4t', 5: '5è', 6: '6è', 7: '7è', 
 /** Rondes d'una lliga a una volta (mètode del cercle). Per a 4 equips manté l'ordre clàssic del PDF. */
 function roundRobin(n) {
   if (n === 4) return [[[1, 2], [3, 4]], [[1, 3], [2, 4]], [[1, 4], [2, 3]]];
-  const ids = Array.from({ length: n }, (_, i) => i + 1);
+  const N = n % 2 ? n + 1 : n; // si és senar, l'equip 0 és un descans
+  const ids = Array.from({ length: N }, (_, i) => (i + 1 <= n ? i + 1 : 0));
   const rounds = [];
-  for (let r = 0; r < n - 1; r++) {
+  for (let r = 0; r < N - 1; r++) {
     const round = [];
-    for (let i = 0; i < n / 2; i++) round.push([ids[i], ids[n - 1 - i]]);
+    for (let i = 0; i < N / 2; i++) if (ids[i] && ids[N - 1 - i]) round.push([ids[i], ids[N - 1 - i]]);
     rounds.push(round);
     ids.splice(1, 0, ids.pop());
   }
@@ -70,8 +71,11 @@ export function buildTournament(o) {
   const slotMin = Number(o.slotMinutes) || 15;
   const given = o.groupNames || { A: o.groupA, B: o.groupB };
   const teams = [];
+  const sizeOf = {};
   for (const g of cfg.groups) {
-    for (let i = 0; i < cfg.size; i++) {
+    // a 4 grups només es creen els equips que s'han donat (un grup pot tenir 3 equips o cap)
+    sizeOf[g] = format === 'groups4' ? Math.min(cfg.size, (given[g] || []).filter((x) => x && String(x).trim()).length) : cfg.size;
+    for (let i = 0; i < sizeOf[g]; i++) {
       const raw = (given[g] || [])[i];
       const name = raw && String(raw).trim() ? String(raw).trim() : `Equip ${format === 'league8' ? '' : g}${i + 1}`;
       teams.push({ id: `${g.toLowerCase()}${i + 1}`, name, group: g });
@@ -95,12 +99,12 @@ export function buildTournament(o) {
   };
   /** Un o dos partits simultanis (un per camp) i avança el rellotge. */
   const slot = (items) => {
-    const out = items.filter(Boolean).map(([stage, extra], i) => mk(stage, { ...(fields ? { field: fields[i] } : {}), ...extra }));
-    cursor += slotMin;
+    const out = items.map((it, i) => (it ? mk(it[0], { ...(fields ? { field: fields[i] } : {}), ...it[1] }) : null));
+    if (out.some(Boolean)) cursor += slotMin;
     return out;
   };
   const gm = (g, a, b) => ['group', { group: g, home: { team: `${g.toLowerCase()}${a}` }, away: { team: `${g.toLowerCase()}${b}` } }];
-  const groupList = (g) => roundRobin(cfg.size).flatMap((r) => r.map(([a, b]) => gm(g, a, b)));
+  const groupList = (g) => roundRobin(sizeOf[g]).flatMap((r) => r.map(([a, b]) => gm(g, a, b)));
   const slotRef = (group, pos) => ({ group, pos });
 
   if (format === 'groups2') {
@@ -127,25 +131,49 @@ export function buildTournament(o) {
     }
     for (let i = 0; i < Math.max(q1.length, q2.length); i++) slot([q1[i], q2[i]]);
 
-    let semiOr; let semiPl;
+    let semiOr; let semiPl; let knock; let third; let final;
     if (format === 'groups4') {
-      const q = (medal, k, h, a) => ['' + medal + '-qf', { short: `QF ${medal === 'gold' ? 'Or' : 'Plata'} ${k}`, home: h, away: a }];
-      const [o1, o2] = slot([q('gold', 1, slotRef('A', 1), slotRef('B', 2)), q('gold', 2, slotRef('B', 1), slotRef('A', 2))]);
-      const [o3, o4] = slot([q('gold', 3, slotRef('C', 1), slotRef('D', 2)), q('gold', 4, slotRef('D', 1), slotRef('C', 2))]);
-      const [p1, p2] = slot([q('silver', 1, slotRef('A', 3), slotRef('B', 4)), q('silver', 2, slotRef('B', 3), slotRef('A', 4))]);
-      const [p3, p4] = slot([q('silver', 3, slotRef('C', 3), slotRef('D', 4)), q('silver', 4, slotRef('D', 3), slotRef('C', 4))]);
-      semiOr = [[{ win: o1.id }, { win: o2.id }], [{ win: o3.id }, { win: o4.id }]];
-      semiPl = [[{ win: p1.id }, { win: p2.id }], [{ win: p3.id }, { win: p4.id }]];
+      // Un equip que no existeix (grup buit o de 3) deixa el partit sense disputar: l'altre equip passa directe.
+      const ex = (g, pos) => (pos <= sizeOf[g] ? slotRef(g, pos) : null);
+      const ko = (stage, short, h, a) => (h && a ? [stage, { short, home: h, away: a }] : null);
+      const adv = (created, h, a) =>
+        created ? { win: { win: created.id }, lose: { lose: created.id } } : { win: h || a || null, lose: null };
+      const nm = (medal) => (medal === 'gold' ? 'Or' : 'Plata');
+      const round = (medal, k1, pair1, k2, pair2) => {
+        const its = [ko(`${medal}-qf`, `QF ${nm(medal)} ${k1}`, ...pair1), ko(`${medal}-qf`, `QF ${nm(medal)} ${k2}`, ...pair2)];
+        const [c1, c2] = slot(its);
+        return [adv(c1, ...pair1), adv(c2, ...pair2)];
+      };
+      const [o1, o2] = round('gold', 1, [ex('A', 1), ex('B', 2)], 2, [ex('B', 1), ex('A', 2)]);
+      const [o3, o4] = round('gold', 3, [ex('C', 1), ex('D', 2)], 4, [ex('D', 1), ex('C', 2)]);
+      const [p1, p2] = round('silver', 1, [ex('A', 3), ex('B', 4)], 2, [ex('B', 3), ex('A', 4)]);
+      const [p3, p4] = round('silver', 3, [ex('C', 3), ex('D', 4)], 4, [ex('D', 3), ex('C', 4)]);
+      semiOr = [[o1.win, o2.win], [o3.win, o4.win]];
+      semiPl = [[p1.win, p2.win], [p3.win, p4.win]];
+      knock = (medal, sems) => {
+        const [c1, c2] = slot(sems.map(([h, a], i) => ko(`${medal}-semi`, `SF ${nm(medal)} ${i + 1}`, h, a)));
+        return [adv(c1, ...sems[0]), adv(c2, ...sems[1])];
+      };
+      third = (medal, [s1, s2]) => ko(`${medal}-3rd`, `3r-4t ${nm(medal)}`, s1.lose, s2.lose);
+      final = (medal, [s1, s2]) => ko(`${medal}-final`, `Final ${nm(medal)}`, s1.win, s2.win);
     } else {
       semiOr = [[slotRef('A', 1), slotRef('A', 4)], [slotRef('A', 2), slotRef('A', 3)]];
       semiPl = [[slotRef('A', 5), slotRef('A', 8)], [slotRef('A', 6), slotRef('A', 7)]];
     }
-    const sf = (medal, [[h1, a1], [h2, a2]]) =>
-      slot([[`${medal}-semi`, { short: `SF ${medal === 'gold' ? 'Or' : 'Plata'} 1`, home: h1, away: a1 }], [`${medal}-semi`, { short: `SF ${medal === 'gold' ? 'Or' : 'Plata'} 2`, home: h2, away: a2 }]]);
-    const [go1, go2] = sf('gold', semiOr);
-    const [sv1, sv2] = sf('silver', semiPl);
-    slot([['gold-3rd', { short: '3r-4t Or', home: { lose: go1.id }, away: { lose: go2.id } }], ['silver-3rd', { short: '3r-4t Plata', home: { lose: sv1.id }, away: { lose: sv2.id } }]]);
-    slot([['gold-final', { short: 'Final Or', home: { win: go1.id }, away: { win: go2.id } }], ['silver-final', { short: 'Final Plata', home: { win: sv1.id }, away: { win: sv2.id } }]]);
+    if (!knock) {
+      const nm = (medal) => (medal === 'gold' ? 'Or' : 'Plata');
+      const adv = (c) => ({ win: { win: c.id }, lose: { lose: c.id } });
+      knock = (medal, [[h1, a1], [h2, a2]]) => {
+        const cs = slot([[`${medal}-semi`, { short: `SF ${nm(medal)} 1`, home: h1, away: a1 }], [`${medal}-semi`, { short: `SF ${nm(medal)} 2`, home: h2, away: a2 }]]);
+        return cs.map(adv);
+      };
+      third = (medal, [s1, s2]) => [`${medal}-3rd`, { short: `3r-4t ${nm(medal)}`, home: s1.lose, away: s2.lose }];
+      final = (medal, [s1, s2]) => [`${medal}-final`, { short: `Final ${nm(medal)}`, home: s1.win, away: s2.win }];
+    }
+    const gold = knock('gold', semiOr);
+    const silver = knock('silver', semiPl);
+    slot([third('gold', gold), third('silver', silver)]);
+    slot([final('gold', gold), final('silver', silver)]);
     slot([['awards', {}]]);
   }
   // els premis no tenen camp
@@ -158,7 +186,7 @@ export function buildTournament(o) {
     date: o.date,
     venue: o.venue || '',
     format,
-    groups: cfg.groups,
+    groups: cfg.groups.filter((g) => teams.some((x) => x.group === g)),
     closed: false,
     teams,
     matches,

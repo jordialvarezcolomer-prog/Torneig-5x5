@@ -78,7 +78,7 @@ test('cronòmetre', () => {
 
 test('format groups4: 24 de grup en 12 franges x 2 camps, quarts, semis, finals', () => {
   const t = buildTournament({ slug: 'b', name: 'B', date: '2026-12-22', format: 'groups4', startTime: '15:00', slotMinutes: 15,
-    groupNames: { A: ['a1', 'a2', 'a3', 'a4'], B: ['b1', 'b2', 'b3', 'b4'], C: ['c1', 'c2', 'c3', 'c4'], D: [] } });
+    groupNames: { A: ['a1', 'a2', 'a3', 'a4'], B: ['b1', 'b2', 'b3', 'b4'], C: ['c1', 'c2', 'c3', 'c4'], D: ['d1', 'd2', 'd3', 'd4'] } });
   assert.equal(t.teams.length, 16);
   assert.equal(t.matches.filter((m) => m.stage === 'group').length, 24);
   const qf = t.matches.filter((m) => m.stage.endsWith('-qf'));
@@ -90,7 +90,6 @@ test('format groups4: 24 de grup en 12 franges x 2 camps, quarts, semis, finals'
   assert.equal(last.stage, 'awards');
   assert.equal(last.start, '20:00');
   assert.equal(matchView(t, qf[0]).homeTeam.name, '1r grup A');
-  assert.equal(t.teams.find((x) => x.id === 'd1').name, 'Equip D1');
   // cap equip juga dos partits alhora
   for (const m of t.matches.filter((x) => x.stage === 'group')) {
     const same = t.matches.filter((x) => x.stage === 'group' && x.start === m.start && x.id !== m.id);
@@ -112,4 +111,22 @@ test('format league8: 28 partits en 14 franges, semis 1v4 2v3 / 5v8 6v7, premis 
   for (const m of t.matches.filter((x) => x.stage === 'group')) (by[m.start] ||= []).push(m.home.team, m.away.team);
   for (const v of Object.values(by)) assert.equal(new Set(v).size, v.length);
   assert.equal(new Set(t.matches.filter((x) => x.stage === 'group').map((m) => [m.home.team, m.away.team].sort().join())).size, 28);
+});
+
+test('groups4 amb grup D buit i grup C de 3: sense equips inventats, partits sense rival no es juguen', () => {
+  const t = buildTournament({ slug: 'a', name: 'A', date: '2026-12-23', format: 'groups4',
+    groupNames: { A: ['a1', 'a2', 'a3', 'a4'], B: ['b1', 'b2', 'b3', 'b4'], C: ['c1', 'c2', 'c3'], D: [] } });
+  assert.equal(t.teams.length, 11);
+  assert.deepEqual(t.groups, ['A', 'B', 'C']);
+  assert.equal(t.matches.filter((m) => m.stage === 'group').length, 15);
+  // quarts: Or 1,2 + Plata 1,2 (els amb grup D no existeixen)
+  assert.equal(t.matches.filter((m) => m.stage.endsWith('-qf')).length, 4);
+  const sf = t.matches.filter((m) => m.stage.endsWith('-semi'));
+  assert.equal(sf.length, 3); // la SF Plata 2 no té rival
+  // 1r grup C passa directe a la semifinal d'Or 2
+  const v = matchView(t, sf.find((m) => m.short === 'SF Or 2'));
+  assert.equal(v.homeTeam.name, '1r grup C');
+  assert.equal(v.awayTeam.name, '2n grup C');
+  assert.equal(t.matches.at(-1).stage, 'awards');
+  assert.ok(t.matches.every((m) => m.stage === 'awards' || (m.home && m.away)));
 });
