@@ -6,9 +6,15 @@ export const FORMATS = {
   groups2: { label: '2 grups de 4 · semifinals', groups: ['A', 'B'], size: 4 },
   groups4: { label: '4 grups de 4 · quarts de final', groups: ['A', 'B', 'C', 'D'], size: 4 },
   league8: { label: 'Lligueta de 8 equips · semifinals', groups: ['A'], size: 8 },
+  // Benjamí 3x3: grups A(5)/B(4)/C(4), quarts d'Or amb els 2 millors tercers, Plata en lligueta
+  bestthirds: { label: '3 grups (5+4+4) · millors tercers · Plata en lligueta', groups: ['A', 'B', 'C'], size: 5, sizes: { A: 5, B: 4, C: 4 } },
+  // Aleví 3x3: grups A(6)/B(5), quarts d'Or, Plata en triangular + final
+  triangular: { label: '2 grups (6+5) · quarts d’Or · Plata en triangular', groups: ['A', 'B'], size: 6, sizes: { A: 6, B: 5 } },
 };
 export const FIELDS = {
   groups4: ['Camp Ferreteria Tió', 'Camp Subministres Industrials Lloriana'],
+  bestthirds: ['Camp Ferreteria Tió', 'Camp Subministres Industrials Lloriana'],
+  triangular: ['Camp Ferreteria Tió', 'Camp Subministres Industrials Lloriana'],
   league8: ['Pista 1', 'Pista 2'],
 };
 export const groupsOf = (t) => t.groups || GROUPS;
@@ -17,6 +23,7 @@ export const STAGES = {
   group: { label: 'Fase de grups', ko: false },
   'silver-qf': { label: 'Quarts Plata', ko: true, medal: 'silver' },
   'gold-qf': { label: 'Quarts Or', ko: true, medal: 'gold' },
+  'silver-group': { label: 'Fase de Plata', ko: true, medal: 'silver' },
   'silver-semi': { label: 'Semifinal Plata', ko: true, medal: 'silver' },
   'gold-semi': { label: 'Semifinal Or', ko: true, medal: 'gold' },
   'silver-3rd': { label: '3r-4t lloc Plata', ko: true, medal: 'silver' },
@@ -74,7 +81,7 @@ export function buildTournament(o) {
   const sizeOf = {};
   for (const g of cfg.groups) {
     // a 4 grups només es creen els equips que s'han donat (un grup pot tenir 3 equips o cap)
-    sizeOf[g] = format === 'groups4' ? Math.min(cfg.size, (given[g] || []).filter((x) => x && String(x).trim()).length) : cfg.size;
+    sizeOf[g] = cfg.sizes ? cfg.sizes[g] : format === 'groups4' ? Math.min(cfg.size, (given[g] || []).filter((x) => x && String(x).trim()).length) : cfg.size;
     for (let i = 0; i < sizeOf[g]; i++) {
       const raw = (given[g] || [])[i];
       const name = raw && String(raw).trim() ? String(raw).trim() : `Equip ${format === 'league8' ? '' : g}${i + 1}`;
@@ -118,6 +125,8 @@ export function buildTournament(o) {
     slot([['silver-final', { short: 'Final Plata', home: { win: ss1.id }, away: { win: ss2.id } }]]);
     slot([['gold-final', { short: 'Final Or', home: { win: gs1.id }, away: { win: gs2.id } }]]);
     slot([['awards', {}]]);
+  } else if (cfg.sizes) {
+    planned(format, { slot, gm, slotRef });
   } else {
     // Fase de grups: dues cues (una per camp/pista) que s'executen en paral·lel.
     let q1; let q2;
@@ -194,6 +203,72 @@ export function buildTournament(o) {
   };
 }
 
+
+// ---------- Formats amb calendari fix (3x3 de Nadal: Benjamí i Aleví) ----------
+
+// Partits de grup per franja (camp 1 | camp 2). 'A5' = equip 5 del grup A (ordre de la llista d'equips).
+const FIX = {
+  bestthirds: [
+    ['A5-A2', 'A3-A4'], ['B1-B2', 'B3-B4'], ['A1-A5', 'A2-A3'], ['C2-C1', 'C3-C4'], ['A1-A4', 'A3-A5'], ['B1-B3', 'B2-B4'],
+    ['C1-C3', 'C2-C4'], ['A1-A3', 'A4-A2'], ['B1-B4', 'B2-B3'], ['A1-A2', 'A4-A5'], ['C1-C4', 'C2-C3'],
+  ],
+  triangular: [
+    ['A1-A2', 'B1-B2'], ['A3-A4', 'B3-B4'], ['A5-A6', 'B5-B2'], ['A1-A3', 'B1-B3'], ['A2-A5', 'B5-B4'], ['A4-A6', 'B2-B3'],
+    ['A1-A5', 'B1-B4'], ['A2-A3', 'A1-A6'], ['B1-B5', 'A2-A6'], ['B2-B4', 'A4-A5'], ['A6-A3', 'A1-A4'], ['A2-A4', 'B5-B3'], ['A3-A5', null],
+  ],
+};
+
+function planned(format, { slot, gm, slotRef }) {
+  const pair = (txt) => {
+    if (!txt) return null;
+    const [h, a] = txt.split('-');
+    return gm(h[0], Number(h.slice(1)), Number(a.slice(1)));
+  };
+  for (const [l, r] of FIX[format]) slot([pair(l), pair(r)]);
+  const ko = (stage, short, home, away) => [stage, { short, home, away }];
+  const adv = (c) => ({ win: { win: c.id }, lose: { lose: c.id } });
+  const g = (grp, pos) => slotRef(grp, pos);
+  const th = (k) => ({ third: k });
+  const sg = (pos) => ({ sg: pos });
+  const pg = (home, away) => ['silver-group', { short: 'Fase de Plata', group: 'P', home, away }];
+  const qf = (k, h, a) => ko('gold-qf', `QF Or ${k}`, h, a);
+  const semis = (c1, c2, c3, c4) => [
+    ko('gold-semi', 'SF Or 1', { win: c1.id }, { win: c2.id }),
+    ko('gold-semi', 'SF Or 2', { win: c3.id }, { win: c4.id }),
+  ];
+  let gold;
+  if (format === 'bestthirds') {
+    const plata = [
+      pg(th(3), g('A', 4)), pg(g('B', 4), g('C', 4)), pg(th(3), g('B', 4)), pg(g('C', 4), g('A', 5)), pg(th(3), g('C', 4)),
+      pg(g('A', 4), g('A', 5)), pg(th(3), g('A', 5)), pg(g('A', 4), g('B', 4)), pg(g('B', 4), g('A', 5)), pg(g('A', 4), g('C', 4)),
+    ];
+    const P = (i) => plata[i];
+    slot([P(0), P(1)]);
+    const [c1, c2] = slot([qf(1, g('A', 1), g('B', 2)), qf(2, g('B', 1), th(2))]);
+    slot([P(2), P(3)]);
+    const [c3, c4] = slot([qf(3, g('C', 1), th(1)), qf(4, g('A', 2), g('C', 2))]);
+    slot([P(4), P(5)]);
+    gold = slot(semis(c1, c2, c3, c4));
+    slot([P(6), P(7)]);
+    slot([P(8), P(9)]);
+  } else {
+    const [c1, c2] = slot([qf(1, g('A', 1), g('B', 2)), qf(2, g('B', 1), g('A', 2))]);
+    const [, c4] = slot([pg(g('A', 5), g('B', 5)), qf(4, g('B', 3), g('A', 4))]);
+    const [c3] = slot([qf(3, g('A', 3), g('B', 4)), pg(g('A', 6), g('B', 5))]);
+    const [s1] = slot([ko('gold-semi', 'SF Or 1', { win: c1.id }, { win: c2.id }), pg(g('A', 6), g('A', 5))]);
+    const [, s2] = slot([null, ko('gold-semi', 'SF Or 2', { win: c3.id }, { win: c4.id })]);
+    gold = [s1, s2];
+  }
+  gold = gold.map(adv);
+  if (format === 'triangular') {
+    slot([['silver-final', { short: 'Final Plata', home: sg(1), away: sg(2) }], ['gold-3rd', { short: '3r-4t Or', home: gold[0].lose, away: gold[1].lose }]]);
+    slot([['gold-final', { short: 'Final Or', home: gold[0].win, away: gold[1].win }], null]);
+  } else {
+    slot([['gold-final', { short: 'Final Or', home: gold[0].win, away: gold[1].win }], ['gold-3rd', { short: '3r-4t Or', home: gold[0].lose, away: gold[1].lose }]]);
+  }
+  slot([['awards', {}]]);
+}
+
 // ---------- Classificació ----------
 
 const groupMatches = (t, g) => t.matches.filter((m) => m.stage === 'group' && m.group === g);
@@ -228,8 +303,10 @@ function tally(rows, matches) {
  * Desempat (normativa): 1) enfrontament directe, 2) diferència de gols, 3) gols a favor, 4) gols en contra.
  */
 export function standings(t, g) {
-  const teams = t.teams.filter((x) => x.group === g);
-  const ms = groupMatches(t, g);
+  return rankTeams(t.teams.filter((x) => x.group === g), groupMatches(t, g));
+}
+
+function rankTeams(teams, ms) {
   const rows = Object.fromEntries(teams.map((x) => [x.id, emptyRow(x)]));
   tally(rows, ms);
 
@@ -257,6 +334,46 @@ export function standings(t, g) {
     i = j;
   }
   return out;
+}
+
+// ---------- Millors tercers i fase de Plata en lligueta ----------
+
+/**
+ * Classificació dels tercers de cada grup. Normativa: tots els tercers es comparen amb els mateixos partits (3):
+ * als grups de 5 equips no compta el partit del tercer contra el cinquè.
+ * Retorna {rows, done}; done = tots els grups acabats (només llavors són definitius).
+ */
+export function thirdsTable(t) {
+  const out = [];
+  for (const g of groupsOf(t)) {
+    const st = standings(t, g);
+    if (st.length < 3) continue;
+    const third = st[2];
+    const skip = new Set(st.slice(4).map((r) => r.id));
+    const rows = Object.fromEntries(st.map((r) => [r.id, emptyRow(r)]));
+    const mine = groupMatches(t, g).filter((m) => (m.home.team === third.id || m.away.team === third.id) && !skip.has(m.home.team) && !skip.has(m.away.team));
+    tally(rows, mine);
+    out.push({ ...rows[third.id], group: g });
+  }
+  out.sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf || a.gc - b.gc);
+  return { rows: out, done: groupsOf(t).every((g) => groupDone(t, g)) };
+}
+
+/** Classificació de la fase de Plata (lligueta/triangular); null si encara no se sap qui hi juga. */
+export function plataTable(t) {
+  const ms = t.matches.filter((m) => m.stage === 'silver-group');
+  if (!ms.length) return null;
+  const teams = new Map();
+  const virt = [];
+  for (const m of ms) {
+    const h = resolveSlot(t, m.home);
+    const a = resolveSlot(t, m.away);
+    if (!h.id || !a.id) return null;
+    teams.set(h.id, { id: h.id, name: h.name });
+    teams.set(a.id, { id: a.id, name: a.name });
+    virt.push({ ...m, home: { team: h.id }, away: { team: a.id } });
+  }
+  return { rows: rankTeams([...teams.values()], virt), done: ms.every((m) => m.status === 'finished') };
 }
 
 // ---------- Resolució d'enfrontaments (eliminatòries) ----------
@@ -288,6 +405,16 @@ export function resolveSlot(t, slot) {
       return { id: row.id, name: row.name };
     }
     return { id: null, name: t.format === 'league8' ? `${ORD[slot.pos]} classificat` : `${ORD[slot.pos]} grup ${slot.group}` };
+  }
+  if (slot.third) {
+    const { rows, done } = thirdsTable(t);
+    if (done && rows[slot.third - 1]) return { id: rows[slot.third - 1].id, name: rows[slot.third - 1].name };
+    return { id: null, name: `${slot.third}${slot.third === 1 ? 'r' : slot.third === 2 ? 'n' : 'r'} millor tercer` };
+  }
+  if (slot.sg) {
+    const pt = plataTable(t);
+    if (pt && pt.done) return { id: pt.rows[slot.sg - 1].id, name: pt.rows[slot.sg - 1].name };
+    return { id: null, name: `${ORD[slot.sg]} fase de Plata` };
   }
   const refId = slot.win || slot.lose;
   const ref = t.matches.find((x) => x.id === refId);
@@ -364,6 +491,10 @@ export function applyAction(m, body, now = Date.now()) {
 export function summary(t) {
   const champ = (k) => {
     const f = t.matches.find((m) => m.stage === `${k}-final`);
+    if (!f && k === 'silver') {
+      const pt = plataTable(t);
+      return pt && pt.done ? pt.rows[0].name : null;
+    }
     const wl = f && winnerLoser(t, f);
     return wl ? wl.winner.name : null;
   };

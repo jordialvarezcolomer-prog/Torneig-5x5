@@ -167,14 +167,13 @@ function viewEdit() {
 const DEFAULT_A = ['Pescagols', 'Beicon Team', 'Los Pollos del KFC', 'Nottingam Pressió'];
 const DEFAULT_B = ['100% Futbol', 'Black Team', 'Nomos del Jardin', 'Tiki Taka F.C.'];
 const WINTER = [
-  { category: 'Benjamí', date: '2026-12-22', format: 'groups4',
-    groupA: ['BORUSSIA DONUT', 'ELS MINIONS', 'DRACS DEL GOL', 'SÚPER XUT'],
+  { category: 'Benjamí', date: '2026-12-22', format: 'bestthirds',
+    groupA: ['BORUSSIA DONUT', 'ELS MINIONS', 'DRACS DEL GOL', 'SÚPER XUT', 'SUPEREQUIP'],
     groupB: ["LES 4 PILOTES D'OR", 'SUPERXUTS', 'GEORGE EL MATADOR', 'STRANGER TEAM'],
     groupC: ['F.C. ONE PIECE', 'EL PITJOR EQUIP DE LA HISTÒRIA', 'MAGIC TEAM', 'GOLMANÍACS'], groupD: [] },
-  { category: 'Aleví', date: '2026-12-23', format: 'groups4',
-    groupA: ['ORCOS FC', '4 FANTÀSTICS', 'ELS REIS DE LA PISTA', 'ELS CULERS'],
-    groupB: ['ESCORPINS DE NIT', 'TORECRAKS', 'EQUIP FC', 'Sporting de Santvi'],
-    groupC: ['ELS GUERRERS', 'DGUST', 'ELS FUTBOLISSIMS'], groupD: [] },
+  { category: 'Aleví', date: '2026-12-23', format: 'triangular',
+    groupA: ['ORCOS FC', '4 FANTÀSTICS', 'ELS REIS DE LA PISTA', 'ELS CULERS', 'ELS GUERRERS', 'DGUST'],
+    groupB: ['ESCORPINS DE NIT', 'TORECRAKS', 'EQUIP FC', 'SPORTING DE SANTVI', 'ELS FUTBOLISSIMS'], groupC: [], groupD: [] },
   { category: 'Prebenjamí', date: '2026-12-28', format: 'league8', groupA: [], groupB: [], groupC: [], groupD: [] },
 ];
 
@@ -205,7 +204,7 @@ function viewNew() {
     <p class="sub">O crea’n un de manual. Genera tot el calendari amb els equips que posis. Cada dia és independent.</p>
     <form id="nf">
       <div class="card">
-        <label>Format</label><select name="format"><option value="groups2">2 grups de 4 · semifinals (com l’Infantil)</option><option value="groups4">4 grups de 4 · quarts de final · 2 camps</option><option value="league8">Lligueta de 8 equips · semifinals · 2 pistes</option></select>
+        <label>Format</label><select name="format"><option value="groups2">2 grups de 4 · semifinals (com l’Infantil)</option><option value="groups4">4 grups de 4 · quarts de final · 2 camps</option><option value="bestthirds">3 grups (5+4+4) · millors tercers · Plata en lligueta (Benjamí)</option><option value="triangular">2 grups (6+5) · quarts d’Or · Plata en triangular (Aleví)</option><option value="league8">Lligueta de 8 equips · semifinals · 2 pistes</option></select>
         <label>Nom</label><input name="name" type="text" value="${esc(base.name || 'Growth Project')}" required>
         <div class="grid2"><div><label>Categoria</label><input name="category" type="text" value="${esc(base.category || 'Infantil')}"></div>
         <div><label>Data</label><input name="date" type="date" value="${list.length ? '' : '2026-12-08'}" required></div></div>

@@ -130,3 +130,28 @@ test('groups4 amb grup D buit i grup C de 3: sense equips inventats, partits sen
   assert.equal(t.matches.at(-1).stage, 'awards');
   assert.ok(t.matches.every((m) => m.stage === 'awards' || (m.home && m.away)));
 });
+
+test('bestthirds (Benjamí): calendari, millors tercers amb 3 partits comparables i Plata en lligueta', async () => {
+  const { thirdsTable, plataTable } = await import('../public/js/core.mjs');
+  const t = buildTournament({ slug: 'b', name: 'B', date: '2026-12-22', format: 'bestthirds',
+    groupNames: { A: ['a1', 'a2', 'a3', 'a4', 'a5'], B: ['b1', 'b2', 'b3', 'b4'], C: ['c1', 'c2', 'c3', 'c4'] } });
+  const g = t.matches.filter((m) => m.stage === 'group');
+  assert.equal(g.length, 22);
+  assert.equal(t.matches.filter((m) => m.stage === 'silver-group').length, 10);
+  // l'equip de menys índex guanya sempre; el 3r contra el 5è no compta
+  for (const m of g) { m.status = 'finished'; const h = +m.home.team.slice(1), a = +m.away.team.slice(1); m.hs = h < a ? 2 : 0; m.as = h < a ? 0 : 2; }
+  const th = thirdsTable(t);
+  assert.ok(th.done);
+  assert.deepEqual(th.rows.map((r) => r.pj), [3, 3, 3]);
+  assert.equal(plataTable(t).rows.length, 5);
+  const m = matchView(t, t.matches.find((x) => x.short === 'QF Or 3'));
+  assert.ok(m.awayTeam.id);
+});
+
+test('triangular (Aleví): 25 de grup, triangular de Plata i final', () => {
+  const t = buildTournament({ slug: 'a', name: 'A', date: '2026-12-23', format: 'triangular',
+    groupNames: { A: ['1', '2', '3', '4', '5', '6'], B: ['1', '2', '3', '4', '5'] } });
+  assert.equal(t.matches.filter((m) => m.stage === 'group').length, 25);
+  assert.equal(t.matches.filter((m) => m.stage === 'silver-group').length, 3);
+  assert.ok(t.matches.some((m) => m.stage === 'silver-final'));
+});

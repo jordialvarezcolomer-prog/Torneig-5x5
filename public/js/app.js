@@ -1,4 +1,4 @@
-import { STAGES, groupsOf, standings, matchView, elapsedMs, formatClock, winnerLoser } from './core.mjs';
+import { STAGES, groupsOf, standings, thirdsTable, plataTable, matchView, elapsedMs, formatClock, winnerLoser } from './core.mjs';
 
 // L'animació d'entrada només ha d'endarrerir les targetes la primera vegada; si la classe es queda, en canviar de pestanya el contingut triga ~2 s a sortir.
 if (document.documentElement.classList.contains('splash')) {
@@ -244,7 +244,7 @@ async function showList() {
 }
 
 /* ================= torneig ================= */
-const stageShort = { 'silver-qf': 'Quarts', 'gold-qf': 'Quarts', 'silver-semi': 'Semifinal', 'gold-semi': 'Semifinal', 'silver-3rd': '3r-4t lloc', 'gold-3rd': '3r-4t lloc', 'silver-final': 'Final', 'gold-final': 'Final' };
+const stageShort = { 'silver-group': 'Fase de grup', 'silver-qf': 'Quarts', 'gold-qf': 'Quarts', 'silver-semi': 'Semifinal', 'gold-semi': 'Semifinal', 'silver-3rd': '3r-4t lloc', 'gold-3rd': '3r-4t lloc', 'silver-final': 'Final', 'gold-final': 'Final' };
 
 function stagePill(m) {
   if (m.stage === 'group') return `<span class="pill">${T.format === 'league8' ? 'Lligueta' : 'Grup ' + m.group}</span>`;
@@ -290,8 +290,10 @@ function champions(only) {
     .map((k) => {
       const f = T.matches.find((m) => m.stage === `${k}-final`);
       const wl = f && winnerLoser(T, f);
-      if (!wl) return '';
-      return `<div class="champ ${k} ${animate ? 'reveal' : ''}"><div class="t">🏆</div><small>Campions ${k === 'gold' ? 'd’Or' : 'de Plata'}</small><b>${esc(wl.winner.name)}</b></div>`;
+      const pt = !f && k === 'silver' ? plataTable(T) : null;
+      const win = wl ? wl.winner : pt && pt.done ? pt.rows[0] : null;
+      if (!win) return '';
+      return `<div class="champ ${k} ${animate ? 'reveal' : ''}"><div class="t">🏆</div><small>Campions ${k === 'gold' ? 'd’Or' : 'de Plata'}</small><b>${esc(win.name)}</b></div>`;
     })
     .join('');
 }
@@ -346,22 +348,43 @@ function viewMatches() {
 function tableHtml(g, idx) {
   const rows = standings(T, g);
   const lg = T.format === 'league8';
-  const goldN = lg ? 4 : 2;
+  const goldN = lg ? 4 : T.format === 'triangular' ? 4 : 2;
   return `<div class="tbl ${animate ? 'reveal' : ''}" style="--i:${idx}"><h3>${lg ? 'Classificació general' : 'Grup ' + g}</h3>
     <table><thead><tr><th>Equip</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>
     ${rows
       .map(
-        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${i === goldN - 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < goldN ? 'gold' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
+        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${i === goldN - 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < goldN ? 'gold' : T.format === 'bestthirds' && i === 2 ? '' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
         <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td class="pts">${r.pts}</td></tr>`,
       )
       .join('')}
     </tbody></table></div>`;
 }
 
+const miniTable = (title, rows, opts = {}) => `<div class="tbl ${animate ? 'reveal' : ''}"><h3>${title}</h3>
+    <table><thead><tr><th>Equip</th>${opts.group ? '<th>Gr</th>' : ''}<th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>
+    ${rows
+      .map(
+        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${opts.cut === i + 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${opts.cut && i >= opts.cut ? 'silver' : opts.cut ? 'gold' : ''}">${i + 1}</span>${esc(r.name)}</div></td>${opts.group ? `<td>${r.group}</td>` : ''}
+        <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td class="pts">${r.pts}</td></tr>`,
+      )
+      .join('')}
+    </tbody></table></div>`;
+
+function thirdsHtml() {
+  if (T.format !== 'bestthirds') return '';
+  const { rows, done } = thirdsTable(T);
+  if (!rows.length) return '';
+  return `<h2 class="sec">Millors tercers</h2>
+    ${miniTable('Classificació dels tercers', rows, { group: true, cut: 2 })}
+    <div class="legend"><span><i></i>Els 2 millors tercers passen als quarts d’Or</span><span><i class="s"></i>El pitjor tercer juga la fase de Plata</span></div>
+    <p class="hint">${done ? 'Classificació definitiva.' : 'Provisional fins que acabin tots els grups.'} Es comparen els mateixos 3 partits de cada tercer: al grup de 5 equips no compta el partit contra el cinquè classificat.</p>`;
+}
+
 function viewTable() {
-  const nxt = T.format === 'groups4' ? 'quarts' : 'semifinals';
+  const nxt = T.format === 'groups4' || T.format === 'bestthirds' || T.format === 'triangular' ? 'quarts' : 'semifinals';
   return `<h2 class="sec">Classificació</h2>${groupsOf(T).filter((g) => T.teams.some((x) => x.group === g)).map((g, i) => tableHtml(g, i)).join('')}
-    <div class="legend"><span><i></i>Passen a ${nxt} d’Or</span><span><i class="s"></i>Passen a ${nxt} de Plata</span></div>
+    <div class="legend"><span><i></i>Passen a ${nxt} d’Or</span><span><i class="s"></i>${T.format === 'bestthirds' || T.format === 'triangular' ? 'Fase de Plata' : `Passen a ${nxt} de Plata`}</span></div>
+    ${thirdsHtml()}
     <p class="hint">Toca un equip per veure només els seus partits.<br>Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</p>`;
 }
 
@@ -369,14 +392,19 @@ function viewBracket() {
   const pick = (suffix) => T.matches.filter((m) => m.stage === `${medal}-${suffix}`).map((m) => matchView(T, m));
   let n = 0;
   const cards = (arr) => arr.map((m) => card(m, n++)).join('');
+  const pt = medal === 'silver' ? plataTable(T) : null;
+  const plataBlock = medal === 'silver' && pick('group').length
+    ? `<h2 class="sec">Fase de Plata</h2>${pt ? miniTable('Classificació de Plata', pt.rows) : '<p class="hint">Es coneixerà quan acabi la fase de grups.</p>'}${cards(pick('group'))}`
+    : '';
   return `<h2 class="sec">Quadre</h2>
     <div class="seg ${medal === 'silver' ? 'r' : ''}"><span class="thumb"></span>
       <button data-medal="gold" class="${medal === 'gold' ? 'on' : ''}"><i class="medal gold"></i>Or</button><button data-medal="silver" class="${medal === 'silver' ? 'on' : ''}"><i class="medal silver"></i>Plata</button></div>
     ${champions(medal)}
-    ${T.format === 'groups4' ? `<h2 class="sec">Quarts de final</h2>${cards(pick('qf'))}` : ''}
-    <h2 class="sec">Semifinals</h2>${cards(pick('semi'))}
-    <h2 class="sec">Final</h2><div class="finalwrap">${cards(pick('final'))}</div>
-    <h2 class="sec">3r i 4t lloc</h2>${cards(pick('3rd'))}
+    ${plataBlock}
+    ${pick('qf').length ? `<h2 class="sec">Quarts de final</h2>${cards(pick('qf'))}` : ''}
+    ${pick('semi').length ? `<h2 class="sec">Semifinals</h2>${cards(pick('semi'))}` : ''}
+    ${pick('final').length ? `<h2 class="sec">Final</h2><div class="finalwrap">${cards(pick('final'))}</div>` : ''}
+    ${pick('3rd').length ? `<h2 class="sec">3r i 4t lloc</h2>${cards(pick('3rd'))}` : ''}
     <p class="hint">Eliminatòries a partit únic. En cas d’empat: 3 penals i, si cal, mort sobtada.</p>`;
 }
 
