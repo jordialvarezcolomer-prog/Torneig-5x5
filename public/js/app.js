@@ -468,14 +468,18 @@ function render() {
   tickClocks();
 }
 
-const $brand = document.querySelector('.brand');
-let bounceTimer;
-/** Fa botar la pilota del logo: mentre duri `p` (si n'hi ha) i com a mínim `min` ms. */
-function bounceLogo(p, min = 700) {
-  if (!$brand) return;
-  $brand.classList.add('loading');
-  clearTimeout(bounceTimer);
-  const stop = () => { bounceTimer = setTimeout(() => $brand.classList.remove('loading'), min); };
+const $ballload = document.createElement('div');
+$ballload.id = 'ballload';
+$ballload.setAttribute('aria-hidden', 'true');
+$ballload.innerHTML = '<div class="b"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="50" cy="50" r="46" fill="#fff"/><path d="M50 30l19 14-7 22H38l-7-22z" fill="currentColor"/><path d="M50 30V6M69 44l24-8M62 66l14 20M38 66L24 86M31 44L7 36"/></svg><i class="sh"></i></div>';
+document.body.appendChild($ballload);
+let ballTimer;
+/** Mostra la pilota botant al mig de la pantalla: mentre duri `p` (si n'hi ha) i com a mínim `min` ms. */
+function bounceLogo(p, min = 600) {
+  const t0 = Date.now();
+  $ballload.classList.add('on');
+  clearTimeout(ballTimer);
+  const stop = () => { ballTimer = setTimeout(() => $ballload.classList.remove('on'), Math.max(0, min - (Date.now() - t0))); };
   if (p && p.finally) p.finally(stop); else stop();
 }
 
