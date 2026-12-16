@@ -397,13 +397,3 @@ button, .cb, .tabs { -webkit-user-select: none; user-select: none; -webkit-touch
 .rules .ex { background: #f4f4f2; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; margin: 0 0 12px; }
 .rules .ex b { font-weight: 800; }
 .pos.third { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); border-style: dashed; }
-
-/* Pilota al centre de la pantalla: rebot subtil mentre carrega */
-#ballload { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity .15s; }
-#ballload.on { opacity: 1; }
-#ballload .b { position: relative; width: 44px; height: 70px; }
-#ballload svg { position: absolute; left: 0; top: 0; width: 44px; height: 44px; color: var(--ink); filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); animation: ballHop .55s cubic-bezier(.33,.0,.66,1) infinite; }
-#ballload .sh { position: absolute; left: 8px; bottom: 2px; width: 28px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.18); animation: ballSh .55s ease-in-out infinite; }
-@keyframes ballHop { 0%, 100% { transform: translateY(24px); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 50% { transform: translateY(0); animation-timing-function: cubic-bezier(.6,0,.8,.4); } }
-@keyframes ballSh { 0%, 100% { transform: scale(1); opacity: .35; } 50% { transform: scale(.6); opacity: .12; } }
-@media (prefers-reduced-motion: reduce) { #ballload svg, #ballload .sh { animation: none; } }

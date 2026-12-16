@@ -468,21 +468,6 @@ function render() {
   tickClocks();
 }
 
-const $ballload = document.createElement('div');
-$ballload.id = 'ballload';
-$ballload.setAttribute('aria-hidden', 'true');
-$ballload.innerHTML = '<div class="b"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="50" cy="50" r="46" fill="#fff"/><path d="M50 30l19 14-7 22H38l-7-22z" fill="currentColor"/><path d="M50 30V6M69 44l24-8M62 66l14 20M38 66L24 86M31 44L7 36"/></svg><i class="sh"></i></div>';
-document.body.appendChild($ballload);
-let ballTimer;
-/** Mostra la pilota botant al mig de la pantalla: mentre duri `p` (si n'hi ha) i com a mínim `min` ms. */
-function bounceLogo(p, min = 600) {
-  const t0 = Date.now();
-  $ballload.classList.add('on');
-  clearTimeout(ballTimer);
-  const stop = () => { ballTimer = setTimeout(() => $ballload.classList.remove('on'), Math.max(0, min - (Date.now() - t0))); };
-  if (p && p.finally) p.finally(stop); else stop();
-}
-
 function setTab(t) {
   tab = t;
   $tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
@@ -501,7 +486,7 @@ function setFav(id) {
 
 $app.addEventListener('click', (e) => {
   const gt = e.target.closest('[data-gotab]');
-  if (gt) { bounceLogo(); setTab(gt.dataset.gotab); window.scrollTo({ top: 0 }); animate = true; render(); return; }
+  if (gt) { setTab(gt.dataset.gotab); window.scrollTo({ top: 0 }); animate = true; render(); return; }
   const jp = e.target.closest('[data-jump]');
   if (jp) { e.preventDefault(); document.getElementById('thirds')?.scrollIntoView({ behavior: 'smooth' }); return; }
   const ff = e.target.closest('[data-ff]');
@@ -562,7 +547,6 @@ function showGoal(who, line) {
 async function refresh(manual = false) {
   try {
     const req = getJson(`/api/tournaments/${encodeURIComponent(slug)}${manual ? `?fresh=${Date.now()}` : ''}`);
-    if (manual || !T) bounceLogo(req, 500);
     const { tournament } = await req;
     const changed = !T || tournament.updatedAt !== T.updatedAt;
     detectGoals(tournament);
@@ -582,7 +566,6 @@ async function showTournament() {
   $tabs.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tab]');
     if (!b || b.dataset.tab === tab) return;
-    bounceLogo();
     setTab(b.dataset.tab);
     window.scrollTo({ top: 0 });
     animate = true;
