@@ -122,7 +122,7 @@ function minimenu() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
   el.querySelector('#mmShare').addEventListener('click', () => { document.getElementById('share')?.click(); set(false); });
   getJson('/api/tournaments').then(({ tournaments }) => {
-    const others = tournaments.filter((t) => t.slug !== slug).sort((a, b) => a.date.localeCompare(b.date));
+    const others = tournaments.filter((t) => t.slug !== slug && !t.soon).sort((a, b) => a.date.localeCompare(b.date));
     el.querySelector('#mmDays').innerHTML = others.map((t) => {
       const d = new Date(`${t.date}T12:00:00`);
       const lab = `<b>${d.getDate()}</b><span>${esc(t.category || t.name)}<small>${t.soon ? 'Pròximament' : t.live ? 'En directe' : t.finished ? 'Finalitzat' : esc(fmtDate(t.date))}</small></span>`;
@@ -197,7 +197,7 @@ async function showList() {
   let lastHtml = '';
   const load = async () => {
     try {
-      const { tournaments } = await getJson('/api/tournaments');
+      const tournaments = (await getJson('/api/tournaments')).tournaments.filter((t) => !t.soon); // els «Pròximament» s'amaguen
       if (!tournaments.length) {
         $app.innerHTML = '<p class="empty">Encara no hi ha cap torneig publicat.</p>';
         return;
