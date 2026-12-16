@@ -191,7 +191,7 @@ function setShare() {
 async function showList() {
   $tabs.hidden = true;
   $head.innerHTML = `<h1><span>Growth</span><span class="o">Project</span></h1><p class="sub">Resultats i classificació en directe. Tria el dia.</p>`;
-  setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata');
+  setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata  ✦  Normativa');
   $app.innerHTML = '<div class="skel"></div><div class="skel"></div>';
   let first = true;
   let lastHtml = '';
@@ -353,7 +353,7 @@ function tableHtml(g, idx) {
     <table><thead><tr><th>Equip</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>
     ${rows
       .map(
-        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${i === goldN - 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < goldN ? 'gold' : T.format === 'bestthirds' && i === 2 ? '' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
+        (r, i) => `<tr class="tr ${r.id === fav ? 'me' : ''} ${i === goldN - 1 ? 'cut' : ''}" data-pick="${r.id}"><td class="name"><div><span class="pos ${i < goldN ? 'gold' : T.format === 'bestthirds' && i === 2 ? 'third' : 'silver'}">${i + 1}</span>${esc(r.name)}</div></td>
         <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td class="pts">${r.pts}</td></tr>`,
       )
       .join('')}
@@ -374,18 +374,50 @@ function thirdsHtml() {
   if (T.format !== 'bestthirds') return '';
   const { rows, done } = thirdsTable(T);
   if (!rows.length) return '';
-  return `<h2 class="sec">Millors tercers</h2>
+  return `<h2 class="sec" id="thirds">Millors tercers</h2>
     ${miniTable('Classificació dels tercers', rows, { group: true, cut: 2 })}
-    <div class="legend"><span><i></i>Els 2 millors tercers passen als quarts d’Or</span><span><i class="s"></i>El pitjor tercer juga la fase de Plata</span></div>
-    <p class="hint">${done ? 'Classificació definitiva.' : 'Provisional fins que acabin tots els grups.'} Es comparen els mateixos 3 partits de cada tercer: al grup de 5 equips no compta el partit contra el cinquè classificat.</p>`;
+    <div class="legend"><span><i></i>Els 2 millors passen als quarts d’Or</span><span><i class="s"></i>El pitjor juga la fase de Plata</span></div>
+    <details class="how"><summary>Com es calcula?</summary>
+      <ol>
+        <li>Agafem l’equip que ha quedat <b>3r</b> de cada grup.</li>
+        <li>Es compten només <b>3 partits</b> de cadascun, perquè els grups no tenen els mateixos equips. Al grup de 5, el partit del 3r contra el 5è <b>no compta</b>.</li>
+        <li>S’ordenen per punts, després diferència de gols, gols a favor i gols en contra.</li>
+        <li>Els <b>2 primers</b> jugaran els quarts d’Or. El <b>3r</b> jugarà la fase de Plata.</li>
+      </ol>
+      <p class="hint" style="margin:0 0 6px">${done ? 'Classificació definitiva.' : 'Provisional fins que acabin tots els grups.'}</p>
+      <button class="btn-link" data-gotab="rules">Veure la normativa completa →</button>
+    </details>`;
 }
 
 function viewTable() {
   const nxt = T.format === 'groups4' || T.format === 'bestthirds' || T.format === 'triangular' ? 'quarts' : 'semifinals';
-  return `<h2 class="sec">Classificació</h2>${groupsOf(T).filter((g) => T.teams.some((x) => x.group === g)).map((g, i) => tableHtml(g, i)).join('')}
-    <div class="legend"><span><i></i>Passen a ${nxt} d’Or</span><span><i class="s"></i>${T.format === 'bestthirds' || T.format === 'triangular' ? 'Fase de Plata' : `Passen a ${nxt} de Plata`}</span></div>
-    ${thirdsHtml()}
+  const th = thirdsHtml();
+  const left = `<h2 class="sec">Classificació</h2>${groupsOf(T).filter((g) => T.teams.some((x) => x.group === g)).map((g, i) => tableHtml(g, i)).join('')}
+    <div class="legend"><span><i></i>Passen a ${nxt} d’Or</span><span><i class="s"></i>${T.format === 'bestthirds' || T.format === 'triangular' ? 'Fase de Plata' : `Passen a ${nxt} de Plata`}</span></div>`;
+  const jump = th ? '<a class="jump" href="#thirds" data-jump>Millors tercers · veure la taula <span>↓</span></a>' : '';
+  return `${th ? `<div class="tgrid"><div>${jump}${left}</div><aside class="tside">${th}</aside></div>` : left}
     <p class="hint">Toca un equip per veure només els seus partits.<br>Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</p>`;
+}
+
+function viewRules() {
+  const bt = T.format === 'bestthirds';
+  const tri = T.format === 'triangular';
+  const sys = bt
+    ? '3 grups: A de 5 equips i B i C de 4. Els 2 primers de cada grup i els 2 millors tercers passen als quarts d’Or. La resta (el pitjor tercer, els quarts i el cinquè) juguen la fase de Plata en lligueta.'
+    : tri
+      ? '2 grups: A de 6 equips i B de 5. Els 4 primers de cada grup passen als quarts d’Or. Els equips 5è i 6è juguen un triangular de Plata i una final.'
+      : 'Fase de grups i després eliminatòries d’Or i de Plata.';
+  return `<h2 class="sec">Normativa</h2><div class="rules ${animate ? 'reveal' : ''}">
+    <div class="card-r"><h3>Partits</h3><ul><li>Cada partit dura 10 minuts de temps corregut. L’àrbitre pot afegir fins a 1 minut.</li><li>Canvis il·limitats.</li></ul></div>
+    <div class="card-r"><h3>Sistema de competició</h3><p>${sys}</p></div>
+    ${bt ? `<div class="card-r" id="rules-thirds"><h3>Classificació dels millors tercers</h3>
+      <p>Per saber quins dos tercers passen a la fase d’Or es comparen els resultats dels tercers de tots els grups.</p>
+      <p>Com que hi ha grups amb un nombre diferent d’equips, en el grup de 5 equips <b>no es té en compte el partit del tercer contra el cinquè</b>. Així tots els tercers es comparen amb els mateixos 3 partits.</p>
+      <div class="ex"><b>Exemple.</b> Al grup A (5 equips) el 3r juga 4 partits, però només en compten 3: els que juga contra el 1r, el 2n i el 4t. Als grups B i C (4 equips) compten els 3 partits.</div>
+      <p>Ordre: punts, diferència de gols, gols a favor i gols en contra. Els 2 millors passen a l’Or i el pitjor juga la Plata.</p>
+      <button class="btn-link" data-gotab="table" style="background:none;border:0;text-decoration:underline;font-weight:700;padding:0 0 12px;cursor:pointer">Veure la taula dels tercers →</button></div>` : ''}
+    <div class="card-r"><h3>Empats i desempats</h3><ul><li>Fase de grups: s’admeten empats. Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</li><li>Semifinals i final: partit únic. Si hi ha empat, tanda de 3 penals.</li></ul></div>
+  </div>`;
 }
 
 function viewBracket() {
@@ -419,7 +451,7 @@ function render() {
   if (any) $tabs.querySelector('[data-tab=matches]').insertAdjacentHTML('beforeend', '<i class="live-dot"></i>');
   const y = window.scrollY;
   $app.innerHTML =
-    (tab === 'matches' ? viewMatches() : tab === 'table' ? viewTable() : viewBracket()) +
+    (tab === 'matches' ? viewMatches() : tab === 'table' ? viewTable() : tab === 'rules' ? viewRules() : viewBracket()) +
     `<div class="updated"><span id="upd"></span> · <button id="refresh">Actualitzar</button> · <a href="/">Altres dies</a></div>`;
   window.scrollTo(0, y);
   animate = false;
@@ -430,7 +462,7 @@ function render() {
 function setTab(t) {
   tab = t;
   $tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
-  $ind.style.transform = `translateX(${['matches', 'table', 'bracket'].indexOf(t) * 100}%)`;
+  $ind.style.transform = `translateX(${['matches', 'table', 'bracket', 'rules'].indexOf(t) * 100}%)`;
 }
 
 function setFav(id) {
@@ -444,6 +476,10 @@ function setFav(id) {
 }
 
 $app.addEventListener('click', (e) => {
+  const gt = e.target.closest('[data-gotab]');
+  if (gt) { setTab(gt.dataset.gotab); window.scrollTo({ top: 0 }); animate = true; render(); return; }
+  const jp = e.target.closest('[data-jump]');
+  if (jp) { e.preventDefault(); document.getElementById('thirds')?.scrollIntoView({ behavior: 'smooth' }); return; }
   const ff = e.target.closest('[data-ff]');
   if (ff) { fFld = ff.dataset.ff; animate = false; render(); return; }
   const fg = e.target.closest('[data-fg]');
@@ -516,7 +552,7 @@ async function refresh(manual = false) {
 async function showTournament() {
   $tabs.hidden = false;
   $app.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata');
+  setTicker('Resultats en directe  ✦  Classificació  ✦  Quadre Or i Plata  ✦  Normativa');
   $tabs.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tab]');
     if (!b || b.dataset.tab === tab) return;
