@@ -398,12 +398,12 @@ button, .cb, .tabs { -webkit-user-select: none; user-select: none; -webkit-touch
 .rules .ex b { font-weight: 800; }
 .pos.third { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); border-style: dashed; }
 
-/* Pilota al centre de la pantalla: bota mentre carrega */
-#ballload { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(255,255,255,.72); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity .15s; }
-#ballload.on { opacity: 1; pointer-events: auto; }
-#ballload .b { position: relative; width: 84px; height: 140px; }
-#ballload svg { position: absolute; left: 0; top: 0; width: 84px; height: 84px; color: var(--ink); animation: ballHop .6s cubic-bezier(.3,.7,.4,1) infinite; transform-origin: 50% 100%; }
-#ballload .sh { position: absolute; left: 14px; bottom: 6px; width: 56px; height: 10px; border-radius: 50%; background: rgba(0,0,0,.2); animation: ballSh .6s cubic-bezier(.3,.7,.4,1) infinite; }
-@keyframes ballHop { 0% { transform: translateY(56px) scale(1.12, .86); } 50% { transform: translateY(0) rotate(180deg); } 100% { transform: translateY(56px) rotate(360deg) scale(1.12, .86); } }
-@keyframes ballSh { 0%, 100% { transform: scale(1.1); opacity: .35; } 50% { transform: scale(.55); opacity: .12; } }
+/* Pilota al centre de la pantalla: rebot subtil mentre carrega */
+#ballload { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity .15s; }
+#ballload.on { opacity: 1; }
+#ballload .b { position: relative; width: 44px; height: 70px; }
+#ballload svg { position: absolute; left: 0; top: 0; width: 44px; height: 44px; color: var(--ink); filter: drop-shadow(0 2px 4px rgba(0,0,0,.15)); animation: ballHop .55s cubic-bezier(.33,.0,.66,1) infinite; }
+#ballload .sh { position: absolute; left: 8px; bottom: 2px; width: 28px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.18); animation: ballSh .55s ease-in-out infinite; }
+@keyframes ballHop { 0%, 100% { transform: translateY(24px); animation-timing-function: cubic-bezier(.2,.6,.4,1); } 50% { transform: translateY(0); animation-timing-function: cubic-bezier(.6,0,.8,.4); } }
+@keyframes ballSh { 0%, 100% { transform: scale(1); opacity: .35; } 50% { transform: scale(.6); opacity: .12; } }
 @media (prefers-reduced-motion: reduce) { #ballload svg, #ballload .sh { animation: none; } }

@@ -178,10 +178,16 @@ const WINTER = [
 ];
 
 async function seedDays() {
-  if (!confirm('Crear els 3 dies nous (22, 23 i 28 de desembre)? Els que ja existeixin no es tocaran.')) return;
+  if (!confirm('Crear/actualitzar els 3 dies de desembre? Els dies antics (22 i 23) que encara no tinguin cap partit començat se substituiran pel format nou. Els que ja tinguin resultats no es toquen.')) return;
   const made = []; const skipped = [];
   for (const d of WINTER) {
     try {
+      const slugD = `${d.date}-${d.category}`;
+      let old = null;
+      try { old = (await api(`/api/tournaments/${encodeURIComponent(slugD)}?fresh=${Date.now()}`)).tournament; } catch { /* no existeix */ }
+      if (old && (old.format || 'groups2') !== d.format && old.matches.every((m) => m.status === 'pending')) {
+        await api(`/api/tournaments/${encodeURIComponent(slugD)}`, { method: 'DELETE' });
+      }
       await api('/api/tournaments', {
         method: 'POST',
         body: { ...d, soon: d.format === 'league8', name: 'Growth Project 3x3', venue: 'Pavelló esportiu de Sant Vicenç de Torelló', startTime: '15:00', slotMinutes: 15, slug: `${d.date}-${d.category}` },
