@@ -402,21 +402,30 @@ function viewTable() {
 function viewRules() {
   const bt = T.format === 'bestthirds';
   const tri = T.format === 'triangular';
-  const sys = bt
-    ? '3 grups: A de 5 equips i B i C de 4. Els 2 primers de cada grup i els 2 millors tercers passen als quarts d’Or. La resta (el pitjor tercer, els quarts i el cinquè) juguen la fase de Plata en lligueta.'
+  const card = (title, body, id) => `<div class="card-r"${id ? ` id="${id}"` : ''}><h3>${title}</h3>${body}</div>`;
+  const ul = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  const thirds = `<p><b>Classificació dels millors tercers.</b> Per determinar quins dos equips tercers passen a la fase d’Or, es compararan els resultats dels equips de tots els grups.</p>
+      <p>Com que hi ha grups amb un nombre diferent d’equips, en el grup de 5 equips no es tindrà en compte el resultat del partit del tercer classificat contra el cinquè classificat. D’aquesta manera, tots els tercers es compararan tenint en compte els mateixos partits (3).</p>
+      <div class="ex"><b>Exemple.</b> Al grup A (5 equips) el 3r juga 4 partits, però només en compten 3: els que juga contra el 1r, el 2n i el 4t. Als grups B i C (4 equips) compten els 3 partits. S’ordenen per punts, diferència de gols, gols a favor i gols en contra.</div>
+      <button class="btn-link" data-gotab="table">Veure la taula dels tercers →</button>`;
+  const day = bt
+    ? 'Benjamí: 3 grups (A de 5 equips, B i C de 4). Els 2 primers de cada grup i els 2 millors tercers juguen els quarts d’Or, amb semifinals i final. La resta d’equips (el pitjor tercer, els quarts i el cinquè) juguen la fase de Plata en lligueta.'
     : tri
-      ? '2 grups: A de 6 equips i B de 5. Els 4 primers de cada grup passen als quarts d’Or. Els equips 5è i 6è juguen un triangular de Plata i una final.'
-      : 'Fase de grups i després eliminatòries d’Or i de Plata.';
+      ? 'Aleví: 2 grups (A de 6 equips, B de 5). Els 4 primers de cada grup juguen els quarts d’Or. Els 5è i 6è juguen un triangular de Plata i una final.'
+      : '';
   return `<h2 class="sec">Normativa</h2><div class="rules ${animate ? 'reveal' : ''}">
-    <div class="card-r"><h3>Partits</h3><ul><li>Cada partit dura 10 minuts de temps corregut. L’àrbitre pot afegir fins a 1 minut.</li><li>Canvis il·limitats.</li></ul></div>
-    <div class="card-r"><h3>Sistema de competició</h3><p>${sys}</p></div>
-    ${bt ? `<div class="card-r" id="rules-thirds"><h3>Classificació dels millors tercers</h3>
-      <p>Per saber quins dos tercers passen a la fase d’Or es comparen els resultats dels tercers de tots els grups.</p>
-      <p>Com que hi ha grups amb un nombre diferent d’equips, en el grup de 5 equips <b>no es té en compte el partit del tercer contra el cinquè</b>. Així tots els tercers es comparen amb els mateixos 3 partits.</p>
-      <div class="ex"><b>Exemple.</b> Al grup A (5 equips) el 3r juga 4 partits, però només en compten 3: els que juga contra el 1r, el 2n i el 4t. Als grups B i C (4 equips) compten els 3 partits.</div>
-      <p>Ordre: punts, diferència de gols, gols a favor i gols en contra. Els 2 millors passen a l’Or i el pitjor juga la Plata.</p>
-      <button class="btn-link" data-gotab="table" style="background:none;border:0;text-decoration:underline;font-weight:700;padding:0 0 12px;cursor:pointer">Veure la taula dels tercers →</button></div>` : ''}
-    <div class="card-r"><h3>Empats i desempats</h3><ul><li>Fase de grups: s’admeten empats. Desempat: enfrontament directe, diferència de gols, gols a favor i gols en contra.</li><li>Semifinals i final: partit únic. Si hi ha empat, tanda de 3 penals.</li></ul></div>
+    <p class="hint" style="margin:0 0 12px">Normativa del torneig 3x3 de Nadal.</p>
+    ${card('Format de joc', ul(['Partits de 3 contra 3, amb equips formats per mínim 4 jugadors/es i màxim 5.', 'Futbol sala adaptat: amb saques de banda, córners i servei amb el peu.', 'Es juga amb porteries d’hoquei i una zona delimitada davant de cada porteria (l’àrea).']))}
+    ${card('Regla de l’àrea', ul(['Només els/les atacants poden estar dins de l’àrea en cada moment.', 'Els/les defensors/es poden trepitjar lleugerament l’àrea si no interfereixen en la jugada.', 'Mentre els/les defensors/es tinguin el control de la pilota, poden passar per dins de la seva pròpia àrea.']))}
+    ${card('Penals', ul(['El penal es llençarà des del mig del camp.', 'Cap jugador pot intervenir ni tapar la porteria.']))}
+    ${card('Durada dels partits', ul(['Cada partit dura 10 minuts de temps corrent.', 'L’àrbitre podrà afegir fins a 1 minut si es perd molt temps de joc.']))}
+    ${card('Canvis', ul(['Canvis il·limitats, però sempre s’han de fer des del mig del camp.', 'Només hi pot haver 3 jugadors de cada equip al camp en tot moment.']))}
+    ${card('Sistema de competició', ul(['2 grups de 4 equips i 1 grup de 5 equips.', 'Els 2 primers de cada grup passen a semifinals d’Or.', 'Els 2 segons de cada grup juguen les semifinals de Plata.', 'Les semifinals i la final es disputen a partit únic.']) + (day ? `<div class="ex"><b>En aquest dia.</b> ${day}</div>` : ''))}
+    ${card('Millors tercers', thirds, 'rules-thirds')}
+    ${card('Empats', ul(['Fase de grups: el resultat pot acabar en empat.', 'Semifinals i final: en cas d’empat, es decidirà amb una ronda de 3 penals (mateixa normativa que durant el partit).']))}
+    ${card('Faltes', ul(['Les faltes es xuten des del punt on s’han comès.', 'No hi ha targetes ni faltes acumulatives. Tot i això, l’àrbitre pot expulsar un jugador per actitud antiesportiva o deixar l’equip amb un jugador menys durant 1 minut o fins que rebi un gol.']))}
+    ${card('Material i equipament', ul(['Es juga en una pista coberta; per tant, cal portar calçat esportiu de sola llisa (sense tacs).', 'Cada equip ha de portar la seva pròpia equipació o samarretes del mateix color.']))}
+    ${card('Altres aspectes', ul(['El sorteig inicial es farà amb un pedra, paper, tisores al centre del camp.', 'L’organització es reserva el dret d’admissió i de modificar la normativa si ho considera necessari.', 'Es demana respecte i joc net a tots els participants, entrenadors i espectadors.']))}
   </div>`;
 }
 
