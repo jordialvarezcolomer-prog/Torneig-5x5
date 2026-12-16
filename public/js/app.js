@@ -468,6 +468,17 @@ function render() {
   tickClocks();
 }
 
+const $brand = document.querySelector('.brand');
+let bounceTimer;
+/** Fa botar la pilota del logo: mentre duri `p` (si n'hi ha) i com a mínim `min` ms. */
+function bounceLogo(p, min = 700) {
+  if (!$brand) return;
+  $brand.classList.add('loading');
+  clearTimeout(bounceTimer);
+  const stop = () => { bounceTimer = setTimeout(() => $brand.classList.remove('loading'), min); };
+  if (p && p.finally) p.finally(stop); else stop();
+}
+
 function setTab(t) {
   tab = t;
   $tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
@@ -486,7 +497,7 @@ function setFav(id) {
 
 $app.addEventListener('click', (e) => {
   const gt = e.target.closest('[data-gotab]');
-  if (gt) { setTab(gt.dataset.gotab); window.scrollTo({ top: 0 }); animate = true; render(); return; }
+  if (gt) { bounceLogo(); setTab(gt.dataset.gotab); window.scrollTo({ top: 0 }); animate = true; render(); return; }
   const jp = e.target.closest('[data-jump]');
   if (jp) { e.preventDefault(); document.getElementById('thirds')?.scrollIntoView({ behavior: 'smooth' }); return; }
   const ff = e.target.closest('[data-ff]');
@@ -546,7 +557,9 @@ function showGoal(who, line) {
 
 async function refresh(manual = false) {
   try {
-    const { tournament } = await getJson(`/api/tournaments/${encodeURIComponent(slug)}${manual ? `?fresh=${Date.now()}` : ''}`);
+    const req = getJson(`/api/tournaments/${encodeURIComponent(slug)}${manual ? `?fresh=${Date.now()}` : ''}`);
+    if (manual || !T) bounceLogo(req, 500);
+    const { tournament } = await req;
     const changed = !T || tournament.updatedAt !== T.updatedAt;
     detectGoals(tournament);
     T = tournament;
@@ -565,6 +578,7 @@ async function showTournament() {
   $tabs.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tab]');
     if (!b || b.dataset.tab === tab) return;
+    bounceLogo();
     setTab(b.dataset.tab);
     window.scrollTo({ top: 0 });
     animate = true;
