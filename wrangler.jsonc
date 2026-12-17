@@ -1,5 +1,5 @@
 {
-  "name": "torneig-5x5",
+  "name": "torneig",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
   "assets": {
