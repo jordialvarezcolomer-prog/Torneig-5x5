@@ -196,6 +196,7 @@ export function buildTournament(o) {
     venue: o.venue || '',
     format,
     groups: cfg.groups.filter((g) => teams.some((x) => x.group === g)),
+    ...(cfg.sizes ? { rev: PLAN_REV } : {}),
     closed: false,
     teams,
     matches,
@@ -207,14 +208,16 @@ export function buildTournament(o) {
 // ---------- Formats amb calendari fix (3x3 de Nadal: Benjamí i Aleví) ----------
 
 // Partits de grup per franja (camp 1 | camp 2). 'A5' = equip 5 del grup A (ordre de la llista d'equips).
+/** Versió del calendari fix: es puja quan l'Excel canvia, perquè els dies sense partits començats es refacin sols. */
+export const PLAN_REV = 2;
 const FIX = {
   bestthirds: [
     ['A5-A2', 'A3-A4'], ['B1-B2', 'B3-B4'], ['A1-A5', 'A2-A3'], ['C2-C1', 'C3-C4'], ['A1-A4', 'A3-A5'], ['B1-B3', 'B2-B4'],
     ['C1-C3', 'C2-C4'], ['A1-A3', 'A4-A2'], ['B1-B4', 'B2-B3'], ['A1-A2', 'A4-A5'], ['C1-C4', 'C2-C3'],
   ],
   triangular: [
-    ['A1-A2', 'B1-B2'], ['A3-A4', 'B3-B4'], ['A5-A6', 'B5-B2'], ['A1-A3', 'B1-B3'], ['A2-A5', 'B5-B4'], ['A4-A6', 'B2-B3'],
-    ['A1-A5', 'B1-B4'], ['A2-A3', 'A1-A6'], ['B1-B5', 'A2-A6'], ['B2-B4', 'A4-A5'], ['A6-A3', 'A1-A4'], ['A2-A4', 'B5-B3'], ['A3-A5', null],
+    ['A1-A5', 'A2-A6'], ['B1-B2', 'B3-B4'], ['A5-A2', 'A3-A6'], ['A1-A4', 'B5-B3'], ['A6-A5', 'B2-B4'], ['A1-A3', 'B1-B3'],
+    ['A4-A6', 'B5-B4'], ['A2-A3', 'B2-B3'], ['A4-A5', 'B1-B5'], ['A1-A2', null], ['A4-A3', 'B1-B4'], ['A1-A6', 'B2-B5'], ['A2-A4', 'A3-A5'],
   ],
 };
 

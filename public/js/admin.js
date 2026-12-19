@@ -169,7 +169,7 @@ const DEFAULT_B = ['100% Futbol', 'Black Team', 'Nomos del Jardin', 'Tiki Taka F
 const WINTER = [
   { category: 'Benjamí', date: '2026-12-22', format: 'bestthirds',
     groupA: ['BORUSSIA DONUT', 'ELS MINIONS', 'DRACS DEL GOL', 'SÚPER XUT', 'SUPEREQUIP'],
-    groupB: ["LES 4 PILOTES D'OR", 'SUPERXUTS', 'GEORGE EL MATADOR', 'STRANGER TEAM'],
+    groupB: ["LES 4 PILOTES D'OR", 'SUPERCOPA', 'GEORGE EL MATADOR', 'STRANGER TEAM'],
     groupC: ['F.C. ONE PIECE', 'EL PITJOR EQUIP DE LA HISTÒRIA', 'MAGIC TEAM', 'GOLMANÍACS'], groupD: [] },
   { category: 'Aleví', date: '2026-12-23', format: 'triangular',
     groupA: ['ORCOS FC', '4 FANTÀSTICS', 'ELS REIS DE LA PISTA', 'ELS CULERS', 'ELS GUERRERS', 'DGUST'],
