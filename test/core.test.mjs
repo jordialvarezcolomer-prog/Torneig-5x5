@@ -148,10 +148,18 @@ test('bestthirds (Benjamí): calendari, millors tercers amb 3 partits comparable
   assert.ok(m.awayTeam.id);
 });
 
-test('triangular (Aleví): 25 de grup, triangular de Plata i final', () => {
+test('triangular (Aleví): 20 de grup, 2 triangulars de Plata amb empats i final de Plata', async () => {
+  const { plataTable } = await import('../public/js/core.mjs');
   const t = buildTournament({ slug: 'a', name: 'A', date: '2026-12-23', format: 'triangular',
-    groupNames: { A: ['1', '2', '3', '4', '5', '6'], B: ['1', '2', '3', '4', '5'] } });
-  assert.equal(t.matches.filter((m) => m.stage === 'group').length, 25);
-  assert.equal(t.matches.filter((m) => m.stage === 'silver-group').length, 3);
+    groupNames: { A: ['1', '2', '3', '4', '5'], B: ['1', '2', '3', '4', '5'] } });
+  assert.equal(t.matches.filter((m) => m.stage === 'group').length, 20);
+  assert.equal(t.matches.filter((m) => m.stage === 'silver-group').length, 6);
+  assert.equal(t.matches.filter((m) => m.stage === 'gold-semi').length, 2);
   assert.ok(t.matches.some((m) => m.stage === 'silver-final'));
+  for (const m of t.matches.filter((x) => x.stage === 'group')) { m.status = 'finished'; m.hs = 1; m.as = 1; }
+  for (const m of t.matches.filter((x) => x.stage === 'silver-group')) { m.status = 'finished'; m.hs = 2; m.as = 2; }
+  const a = plataTable(t, 'A');
+  assert.equal(a.rows.length, 3);
+  assert.ok(a.done);
+  assert.ok(matchView(t, t.matches.find((x) => x.stage === 'silver-final')).homeTeam.id);
 });

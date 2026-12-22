@@ -117,7 +117,7 @@ function controlCard(m) {
       <div class="actions"><button class="btn accent" data-a="start" data-id="${m.id}">▶ Començar</button><button class="btn ghost" data-a="result" data-id="${m.id}">Posar resultat directe</button></div>`;
   } else {
     const ko = STAGES[m.stage].ko;
-    const tie = ko && m.hs === m.as;
+    const tie = ko && !STAGES[m.stage].draw && m.hs === m.as;
     body = `<div class="admin-teams">${stepper(v.homeTeam.name, m.hs, 'hs', m.id)}${stepper(v.awayTeam.name, m.as, 'as', m.id)}</div>
       ${tie ? `<div class="hint" style="margin:6px 0 2px"><b>Empat → penals</b></div><div class="admin-teams">${stepper('Penals', m.ps ? m.ps.h : 0, 'ph', m.id)}${stepper('Penals', m.ps ? m.ps.a : 0, 'pa', m.id)}</div>` : ''}
       <div class="actions">
@@ -172,7 +172,7 @@ const WINTER = [
     groupB: ["LES 4 PILOTES D'OR", 'SUPERCOPA', 'GEORGE EL MATADOR', 'STRANGER TEAM'],
     groupC: ['F.C. ONE PIECE', 'EL PITJOR EQUIP DE LA HISTÒRIA', 'MAGIC TEAM', 'GOLMANÍACS'], groupD: [] },
   { category: 'Aleví', date: '2026-12-23', format: 'triangular',
-    groupA: ['ORCOS FC', '4 FANTÀSTICS', 'ELS REIS DE LA PISTA', 'ELS CULERS', 'ELS GUERRERS', 'DGUST'],
+    groupA: ['ORCOS FC', '4 FANTÀSTICS', 'ELS REIS DE LA PISTA', 'ELS CULERS', 'ELS GUERRERS'],
     groupB: ['ESCORPINS DE NIT', 'TORECRAKS', 'EQUIP FC', 'SPORTING DE SANTVI', 'ELS FUTBOLISSIMS'], groupC: [], groupD: [] },
   { category: 'Prebenjamí', date: '2026-12-28', format: 'league8', groupA: [], groupB: [], groupC: [], groupD: [] },
 ];
@@ -210,7 +210,7 @@ function viewNew() {
     <p class="sub">O crea’n un de manual. Genera tot el calendari amb els equips que posis. Cada dia és independent.</p>
     <form id="nf">
       <div class="card">
-        <label>Format</label><select name="format"><option value="groups2">2 grups de 4 · semifinals (com l’Infantil)</option><option value="groups4">4 grups de 4 · quarts de final · 2 camps</option><option value="bestthirds">3 grups (5+4+4) · millors tercers · Plata en lligueta (Benjamí)</option><option value="triangular">2 grups (6+5) · quarts d’Or · Plata en triangular (Aleví)</option><option value="league8">Lligueta de 8 equips · semifinals · 2 pistes</option></select>
+        <label>Format</label><select name="format"><option value="groups2">2 grups de 4 · semifinals (com l’Infantil)</option><option value="groups4">4 grups de 4 · quarts de final · 2 camps</option><option value="bestthirds">3 grups (5+4+4) · millors tercers · Plata en lligueta (Benjamí)</option><option value="triangular">2 grups de 5 · semifinals d’Or · Plata en 2 triangulars (Aleví)</option><option value="league8">Lligueta de 8 equips · semifinals · 2 pistes</option></select>
         <label>Nom</label><input name="name" type="text" value="${esc(base.name || 'Growth Project')}" required>
         <div class="grid2"><div><label>Categoria</label><input name="category" type="text" value="${esc(base.category || 'Infantil')}"></div>
         <div><label>Data</label><input name="date" type="date" value="${list.length ? '' : '2026-12-08'}" required></div></div>
@@ -278,7 +278,7 @@ $app.addEventListener('click', async (e) => {
     }
     if (a === 'reset' && !confirm('Reiniciar aquest partit? Es perd el resultat.')) return;
     if (a === 'finish') {
-      if (STAGES[m.stage].ko && m.hs === m.as && (!m.ps || m.ps.h === m.ps.a)) {
+      if (STAGES[m.stage].ko && !STAGES[m.stage].draw && m.hs === m.as && (!m.ps || m.ps.h === m.ps.a)) {
         return toast('Empat: posa el resultat dels penals abans d’acabar', true);
       }
     }
